@@ -1,0 +1,122 @@
+import { useState, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import {
+  Bell,
+  BriefcaseBusiness,
+  CircleHelp,
+  LayoutDashboard,
+  Menu,
+  MessageCircle,
+  Plus,
+  Search,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  X,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { media } from "@/lib/gigdex-data";
+
+const links = [
+  { to: "/", label: "Home" },
+  { to: "/services", label: "Services" },
+  { to: "/marketplace", label: "Marketplace" },
+  { to: "/how-it-works", label: "How it works" },
+  { to: "/ai-assistant", label: "AI assistant" },
+] as const;
+
+export function SiteShell({ children }: { children: ReactNode }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  return (
+    <div className="site-frame">
+      <header className="site-header">
+        <div className="header-inner">
+          <Link to="/" className="brand-lockup" aria-label="GigDex home">
+            <span className="brand-mark"><Sparkles size={17} aria-hidden="true" /></span>
+            <span>GigDex</span>
+          </Link>
+          <nav className="desktop-nav" aria-label="Main navigation">
+            {links.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                className="nav-link"
+                activeProps={{ className: "nav-link is-active" }}
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="header-actions">
+            <Button asChild variant="ghost" size="icon" className="header-icon header-search-link" aria-label="Explore listings">
+              <Link to="/marketplace"><Search aria-hidden="true" /></Link>
+            </Button>
+            <Button asChild variant="ghost" size="icon" className="header-icon" aria-label="Notifications">
+              <Link to="/notifications"><Bell aria-hidden="true" /></Link>
+            </Button>
+            <Button asChild variant="ghost" size="icon" className="header-icon" aria-label="Messages">
+              <Link to="/messages"><MessageCircle aria-hidden="true" /></Link>
+            </Button>
+            <Button asChild variant="outline" size="sm" className="post-listing-link">
+              <Link to="/register"><Plus aria-hidden="true" /> Post a listing</Link>
+            </Button>
+            <Link to="/profile/great-ife-student" aria-label="Open profile">
+              <img src={media.ife} alt="" className="header-avatar" />
+            </Link>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="mobile-menu-trigger"
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+            </Button>
+          </div>
+        </div>
+        {menuOpen && (
+          <nav className="mobile-nav" aria-label="Mobile navigation">
+            {links.map((link) => (
+              <Link key={link.to} to={link.to} className="nav-link" onClick={() => setMenuOpen(false)}>
+                {link.label}
+              </Link>
+            ))}
+            <Link to="/dashboard" className="nav-link" onClick={() => setMenuOpen(false)}>Dashboard</Link>
+            <Link to="/trust-and-safety" className="nav-link" onClick={() => setMenuOpen(false)}>Trust & safety</Link>
+          </nav>
+        )}
+      </header>
+      <div className="demo-banner">
+        <ShieldCheck size={14} aria-hidden="true" />
+        Demo marketplace · Sample profiles and listings · Verification and payments are not active
+      </div>
+      <main>{children}</main>
+      <footer className="site-footer">
+        <div className="page-width">
+          <div className="footer-inner">
+            <div>
+              <Link to="/" className="brand-lockup"><span className="brand-mark"><Sparkles size={17} aria-hidden="true" /></span> GigDex</Link>
+              <p className="footer-copy">A student marketplace for discovering talent, finding useful things, and building trust across the Great Ife community.</p>
+            </div>
+            <nav className="footer-links" aria-label="Footer navigation">
+              <Link to="/services">Explore services</Link>
+              <Link to="/marketplace">Marketplace</Link>
+              <Link to="/how-it-works">How it works</Link>
+              <Link to="/trust-and-safety">Trust & safety</Link>
+              <Link to="/dashboard">Dashboard</Link>
+            </nav>
+          </div>
+          <div className="footer-note">Prototype preview · Demo profiles, payments, and AI search are not connected to live services.</div>
+        </div>
+      </footer>
+      <nav className="mobile-bottom-nav" aria-label="Quick navigation">
+        <Link to="/" activeProps={{ className: "is-active" }}><LayoutDashboard size={18} aria-hidden="true" />Home</Link>
+        <Link to="/services" activeProps={{ className: "is-active" }}><BriefcaseBusiness size={18} aria-hidden="true" />Services</Link>
+        <Link to="/marketplace" activeProps={{ className: "is-active" }}><ShoppingBag size={18} aria-hidden="true" />Market</Link>
+        <Link to="/dashboard" activeProps={{ className: "is-active" }}><CircleHelp size={18} aria-hidden="true" />My GigDex</Link>
+      </nav>
+    </div>
+  );
+}

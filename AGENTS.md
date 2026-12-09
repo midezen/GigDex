@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Keep GigDex's user-facing pages in TanStack file routes backed by typed client-side demo fixtures and shared presentation modules; this preserves an API-ready frontend without introducing a second backend.
