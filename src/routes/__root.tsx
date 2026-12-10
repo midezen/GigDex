@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Provider } from "react-redux";
 import {
   Outlet,
   Link,
@@ -12,6 +12,8 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { readStoredAccount, type AppStore } from "../lib/store";
+import { setAccount } from "../lib/auth-slice";
 
 function NotFoundComponent() {
   return (
@@ -73,7 +75,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   );
 }
 
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+export const Route = createRootRouteWithContext<{ store: AppStore }>()({
   head: () => ({
     // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
@@ -84,13 +86,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "GigDex — The Great Ife student marketplace" },
       {
         name: "description",
-        content: "Discover student services, find great deals, and earn within the Great Ife community.",
+        content:
+          "Discover student services, find great deals, and earn within the Great Ife community.",
       },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "GigDex — The Great Ife student marketplace" },
       {
         property: "og:description",
-        content: "Discover student services, find great deals, and earn within the Great Ife community.",
+        content:
+          "Discover student services, find great deals, and earn within the Great Ife community.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -131,12 +135,17 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
+  const { store } = Route.useRouteContext();
+
+  useEffect(() => {
+    const account = readStoredAccount();
+    if (account) store.dispatch(setAccount(account));
+  }, [store]);
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <Provider store={store}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
-    </QueryClientProvider>
+    </Provider>
   );
 }

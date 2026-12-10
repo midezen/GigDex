@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { media } from "@/lib/gigdex-data";
+import { useAppSelector } from "@/lib/store";
 
 const links = [
   { to: "/", label: "Home" },
@@ -27,13 +28,17 @@ const links = [
 
 export function SiteShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const account = useAppSelector((state) => state.auth.account);
+  const profileId = account?.id ?? "great-ife-student";
 
   return (
     <div className="site-frame">
       <header className="site-header">
         <div className="header-inner">
           <Link to="/" className="brand-lockup" aria-label="GigDex home">
-            <span className="brand-mark"><Sparkles size={17} aria-hidden="true" /></span>
+            <span className="brand-mark">
+              <Sparkles size={17} aria-hidden="true" />
+            </span>
             <span>GigDex</span>
           </Link>
           <nav className="desktop-nav" aria-label="Main navigation">
@@ -49,19 +54,53 @@ export function SiteShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="header-actions">
-            <Button asChild variant="ghost" size="icon" className="header-icon header-search-link" aria-label="Explore listings">
-              <Link to="/marketplace"><Search aria-hidden="true" /></Link>
+            <Button
+              asChild
+              variant="ghost"
+              size="icon"
+              className="header-icon header-search-link"
+              aria-label="Explore listings"
+            >
+              <Link to="/marketplace">
+                <Search aria-hidden="true" />
+              </Link>
             </Button>
-            <Button asChild variant="ghost" size="icon" className="header-icon" aria-label="Notifications">
-              <Link to="/notifications"><Bell aria-hidden="true" /></Link>
+            <Button
+              asChild
+              variant="ghost"
+              size="icon"
+              className="header-icon"
+              aria-label="Notifications"
+            >
+              <Link to="/notifications">
+                <Bell aria-hidden="true" />
+              </Link>
             </Button>
-            <Button asChild variant="ghost" size="icon" className="header-icon" aria-label="Messages">
-              <Link to="/messages"><MessageCircle aria-hidden="true" /></Link>
+            <Button
+              asChild
+              variant="ghost"
+              size="icon"
+              className="header-icon"
+              aria-label="Messages"
+            >
+              <Link to="/messages">
+                <MessageCircle aria-hidden="true" />
+              </Link>
             </Button>
+            {!account && (
+              <Button asChild variant="ghost" size="sm" className="header-login-link">
+                <Link to="/login">Log in</Link>
+              </Button>
+            )}
             <Button asChild variant="outline" size="sm" className="post-listing-link">
-              <Link to="/register"><Plus aria-hidden="true" /> Post a listing</Link>
+              <Link
+                to={account ? "/profile/$id" : "/register"}
+                params={account ? { id: profileId } : undefined}
+              >
+                <Plus aria-hidden="true" /> {account ? "My profile" : "Join GigDex"}
+              </Link>
             </Button>
-            <Link to="/profile/great-ife-student" aria-label="Open profile">
+            <Link to="/profile/$id" params={{ id: profileId }} aria-label="Open profile">
               <img src={media.ife} alt="" className="header-avatar" />
             </Link>
             <Button
@@ -79,12 +118,35 @@ export function SiteShell({ children }: { children: ReactNode }) {
         {menuOpen && (
           <nav className="mobile-nav" aria-label="Mobile navigation">
             {links.map((link) => (
-              <Link key={link.to} to={link.to} className="nav-link" onClick={() => setMenuOpen(false)}>
+              <Link
+                key={link.to}
+                to={link.to}
+                className="nav-link"
+                onClick={() => setMenuOpen(false)}
+              >
                 {link.label}
               </Link>
             ))}
-            <Link to="/dashboard" className="nav-link" onClick={() => setMenuOpen(false)}>Dashboard</Link>
-            <Link to="/trust-and-safety" className="nav-link" onClick={() => setMenuOpen(false)}>Trust & safety</Link>
+            <Link to="/dashboard" className="nav-link" onClick={() => setMenuOpen(false)}>
+              Dashboard
+            </Link>
+            <Link to="/trust-and-safety" className="nav-link" onClick={() => setMenuOpen(false)}>
+              Trust & safety
+            </Link>
+            {account ? (
+              <Link
+                to="/profile/$id"
+                params={{ id: profileId }}
+                className="nav-link"
+                onClick={() => setMenuOpen(false)}
+              >
+                My profile · {account.role}
+              </Link>
+            ) : (
+              <Link to="/login" className="nav-link" onClick={() => setMenuOpen(false)}>
+                Log in
+              </Link>
+            )}
           </nav>
         )}
       </header>
@@ -97,8 +159,16 @@ export function SiteShell({ children }: { children: ReactNode }) {
         <div className="page-width">
           <div className="footer-inner">
             <div>
-              <Link to="/" className="brand-lockup"><span className="brand-mark"><Sparkles size={17} aria-hidden="true" /></span> GigDex</Link>
-              <p className="footer-copy">A student marketplace for discovering talent, finding useful things, and building trust across the Great Ife community.</p>
+              <Link to="/" className="brand-lockup">
+                <span className="brand-mark">
+                  <Sparkles size={17} aria-hidden="true" />
+                </span>{" "}
+                GigDex
+              </Link>
+              <p className="footer-copy">
+                A student marketplace for discovering talent, finding useful things, and building
+                trust across the Great Ife community.
+              </p>
             </div>
             <nav className="footer-links" aria-label="Footer navigation">
               <Link to="/services">Explore services</Link>
@@ -108,14 +178,29 @@ export function SiteShell({ children }: { children: ReactNode }) {
               <Link to="/dashboard">Dashboard</Link>
             </nav>
           </div>
-          <div className="footer-note">Prototype preview · Demo profiles, payments, and AI search are not connected to live services.</div>
+          <div className="footer-note">
+            Prototype preview · Demo profiles, payments, and AI search are not connected to live
+            services.
+          </div>
         </div>
       </footer>
       <nav className="mobile-bottom-nav" aria-label="Quick navigation">
-        <Link to="/" activeProps={{ className: "is-active" }}><LayoutDashboard size={18} aria-hidden="true" />Home</Link>
-        <Link to="/services" activeProps={{ className: "is-active" }}><BriefcaseBusiness size={18} aria-hidden="true" />Services</Link>
-        <Link to="/marketplace" activeProps={{ className: "is-active" }}><ShoppingBag size={18} aria-hidden="true" />Market</Link>
-        <Link to="/dashboard" activeProps={{ className: "is-active" }}><CircleHelp size={18} aria-hidden="true" />My GigDex</Link>
+        <Link to="/" activeProps={{ className: "is-active" }}>
+          <LayoutDashboard size={18} aria-hidden="true" />
+          Home
+        </Link>
+        <Link to="/services" activeProps={{ className: "is-active" }}>
+          <BriefcaseBusiness size={18} aria-hidden="true" />
+          Services
+        </Link>
+        <Link to="/marketplace" activeProps={{ className: "is-active" }}>
+          <ShoppingBag size={18} aria-hidden="true" />
+          Market
+        </Link>
+        <Link to="/dashboard" activeProps={{ className: "is-active" }}>
+          <CircleHelp size={18} aria-hidden="true" />
+          My GigDex
+        </Link>
       </nav>
     </div>
   );
