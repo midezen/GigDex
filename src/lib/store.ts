@@ -77,6 +77,13 @@ export const makeStore = () => {
     store.subscribe(() => {
       const currentAccount = store.getState().auth.account;
       if (currentAccount) persistValue(accountStorageKey, currentAccount);
+      else {
+        try {
+          window.localStorage.removeItem(accountStorageKey);
+        } catch {
+          return;
+        }
+      }
       persistValue(marketplaceStorageKey, store.getState().marketplace);
     });
   }

@@ -36,9 +36,12 @@ export type ServiceContact = {
   requesterId: string;
   requesterName: string;
   requesterEmail: string;
-  kind: "message" | "hire";
+  kind: "message" | "hire" | "proposal";
   message: string;
   createdAt: string;
+  jobId?: string;
+  proposalAmount?: number;
+  proposalTimeline?: string;
   replies?: ServiceReply[];
 };
 
@@ -90,7 +93,20 @@ const marketplaceSlice = createSlice({
       if (job) job.status = action.payload.status;
     },
     createServiceContact(state, action: PayloadAction<ServiceContact>) {
-      state.contacts.unshift(action.payload);
+      const proposalContact = action.payload;
+      if (proposalContact.kind === "proposal" && proposalContact.jobId) {
+        const existing = state.contacts.find(
+          (contact) =>
+            contact.kind === "proposal" &&
+            contact.jobId === proposalContact.jobId &&
+            contact.requesterId === proposalContact.requesterId,
+        );
+        if (existing) {
+          Object.assign(existing, proposalContact);
+          return;
+        }
+      }
+      state.contacts.unshift(proposalContact);
     },
     replyToServiceContact(
       state,
@@ -181,7 +197,14 @@ export function isServiceContact(value: unknown): value is ServiceContact {
     typeof value === "object" &&
     value !== null &&
     "kind" in value &&
-    (value.kind === "message" || value.kind === "hire") &&
+    (value.kind === "message" || value.kind === "hire" || value.kind === "proposal") &&
+    (!("jobId" in value) || value.jobId === undefined || typeof value.jobId === "string") &&
+    (!("proposalAmount" in value) ||
+      value.proposalAmount === undefined ||
+      typeof value.proposalAmount === "number") &&
+    (!("proposalTimeline" in value) ||
+      value.proposalTimeline === undefined ||
+      typeof value.proposalTimeline === "string") &&
     (!("replies" in value) ||
       value.replies === undefined ||
       (Array.isArray(value.replies) && value.replies.every(isServiceReply)))

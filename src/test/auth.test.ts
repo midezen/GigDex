@@ -6,6 +6,7 @@ import { vi } from "vitest";
 import { SellerOnboarding } from "@/components/gigdex/SellerOnboarding";
 import {
   authReducer,
+  clearAccount,
   deletePortfolioProject,
   isOauStudentEmail,
   savePortfolioProject,
@@ -36,6 +37,21 @@ describe("student account state", () => {
     const switched = authReducer(signedIn, setRole("seller"));
 
     expect(switched.account).toEqual({ ...account, role: "seller" });
+  });
+
+  it("clears the signed-in account on logout", () => {
+    const account = {
+      id: "ada-oluwaseun",
+      fullName: "Ada Oluwaseun",
+      email: "ada@oauife.edu.ng",
+      department: "Fine Arts",
+      role: "buyer" as const,
+    };
+
+    const signedIn = authReducer(undefined, setAccount(account));
+    const signedOut = authReducer(signedIn, clearAccount());
+
+    expect(signedOut.account).toBeNull();
   });
 
   it("keeps service and item seller onboarding data distinct", () => {

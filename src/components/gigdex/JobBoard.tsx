@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { SiteShell } from "@/components/gigdex/Shell";
 import {
   createJob,
+  createServiceContact,
   sendProposal,
   updateJobStatus,
   updateProposalStatus,
@@ -275,7 +276,27 @@ export function JobBoard() {
                           budget={job.budget}
                           sellerId={account.id}
                           sellerName={account.fullName}
-                          onSubmit={(proposal) => dispatch(sendProposal(proposal))}
+                          onSubmit={(proposal) => {
+                            dispatch(sendProposal(proposal));
+                            dispatch(
+                              createServiceContact({
+                                id: `proposal-thread-${proposal.id}`,
+                                serviceId: job.id,
+                                serviceTitle: job.title,
+                                providerId: job.buyerId,
+                                providerName: job.buyerName,
+                                requesterId: proposal.sellerId,
+                                requesterName: proposal.sellerName,
+                                requesterEmail: account.email,
+                                kind: "proposal",
+                                message: proposal.pitch,
+                                createdAt: proposal.createdAt,
+                                jobId: job.id,
+                                proposalAmount: proposal.amount,
+                                proposalTimeline: proposal.timeline,
+                              }),
+                            );
+                          }}
                         />
                       )
                     ) : null}

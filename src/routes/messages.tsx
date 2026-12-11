@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, MessageCircle, Send } from "lucide-react";
+import { ArrowUpRight, CreditCard, MessageCircle, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteShell } from "@/components/gigdex/Shell";
 import { replyToServiceContact, type ServiceContact } from "@/lib/marketplace-slice";
@@ -11,9 +11,31 @@ import { useAppDispatch, useAppSelector } from "@/lib/store";
 function MessagesPage() {
   const account = useAppSelector((state) => state.auth.account);
   const contacts = useAppSelector((state) => state.marketplace.contacts);
+  const [filter, setFilter] = useState<"all" | "message" | "proposal" | "hire">("all");
   const conversations = contacts.filter(
     (contact) => contact.requesterId === account?.id || contact.providerId === account?.id,
   );
+  const visibleConversations = conversations.filter(
+    (contact) => filter === "all" || contact.kind === filter,
+  );
+  const filterOptions = [
+    { value: "all" as const, label: "All", count: conversations.length },
+    {
+      value: "message" as const,
+      label: "Messages",
+      count: conversations.filter((contact) => contact.kind === "message").length,
+    },
+    {
+      value: "proposal" as const,
+      label: "Proposals",
+      count: conversations.filter((contact) => contact.kind === "proposal").length,
+    },
+    {
+      value: "hire" as const,
+      label: "Hires",
+      count: conversations.filter((contact) => contact.kind === "hire").length,
+    },
+  ];
 
   return (
     <SiteShell>
@@ -42,16 +64,40 @@ function MessagesPage() {
             </Button>
           </section>
         ) : conversations.length ? (
-          <div className="conversation-stack">
-            {conversations.map((contact) => (
-              <ConversationCard
-                key={contact.id}
-                contact={contact}
-                accountId={account.id}
-                accountName={account.fullName}
-              />
-            ))}
-          </div>
+          <>
+            <div className="message-filters" role="group" aria-label="Filter conversations">
+              {filterOptions.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={filter === option.value}
+                  className={filter === option.value ? "is-active" : ""}
+                  onClick={() => setFilter(option.value)}
+                >
+                  {option.label}
+                  <span>{option.count}</span>
+                </button>
+              ))}
+            </div>
+            {visibleConversations.length ? (
+              <div className="conversation-stack">
+                {visibleConversations.map((contact) => (
+                  <ConversationCard
+                    key={contact.id}
+                    contact={contact}
+                    accountId={account.id}
+                    accountName={account.fullName}
+                  />
+                ))}
+              </div>
+            ) : (
+              <section className="messages-empty messages-empty--filtered">
+                <MessageCircle size={23} aria-hidden="true" />
+                <h2>No {filter === "message" ? "messages" : `${filter}s`} yet.</h2>
+                <p>New conversations in this category will appear here.</p>
+              </section>
+            )}
+          </>
         ) : (
           <section className="messages-empty">
             <MessageCircle size={23} aria-hidden="true" />
@@ -79,6 +125,9 @@ function ConversationCard({
   const dispatch = useAppDispatch();
   const [reply, setReply] = useState("");
   const [feedback, setFeedback] = useState("");
+  const job = useAppSelector((state) =>
+    contact.jobId ? state.marketplace.jobs.find((item) => item.id === contact.jobId) : undefined,
+  );
   const incoming = contact.providerId === accountId && contact.requesterId !== accountId;
   const otherName = incoming ? contact.requesterName : contact.providerName;
 
@@ -119,10 +168,47 @@ function ConversationCard({
           <h2>{otherName}</h2>
           <p>{contact.serviceTitle}</p>
         </div>
-        <span className={`conversation-kind is-${contact.kind}`}>
-          {contact.kind === "hire" ? "Hire request" : "Message"}
-        </span>
+        <div className="conversation-card__head-actions">
+          <span className={`conversation-kind is-${contact.kind}`}>
+            {contact.kind === "hire"
+              ? "Hire request"
+              : contact.kind === "proposal"
+                ? "Proposal"
+                : "Message"}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="conversation-payment-button"
+            disabled
+            title="Novac payments are not connected yet"
+          >
+            <CreditCard aria-hidden="true" /> Make payment
+          </Button>
+        </div>
       </header>
+      {contact.kind === "proposal" && (
+        <div className="conversation-proposal-summary">
+          <div>
+            <span>PROPOSED AMOUNT</span>
+            <strong>
+              {contact.proposalAmount
+                ? `₦${contact.proposalAmount.toLocaleString("en-NG")}`
+                : "Not set"}
+            </strong>
+          </div>
+          <div>
+            <span>DELIVERY</span>
+            <strong>{contact.proposalTimeline ?? "To be agreed"}</strong>
+          </div>
+          {job && (
+            <Link to="/jobs">
+              View job details <ArrowUpRight size={13} aria-hidden="true" />
+            </Link>
+          )}
+        </div>
+      )}
       <div className="conversation-card__thread">
         <div
           className={`conversation-message${contact.requesterId === accountId ? " is-own" : ""}`}

@@ -52,6 +52,9 @@ const authSlice = createSlice({
     setAccount(state, action: PayloadAction<StudentAccount>) {
       state.account = action.payload;
     },
+    clearAccount(state) {
+      state.account = null;
+    },
     setRole(state, action: PayloadAction<StudentRole>) {
       if (state.account) state.account.role = action.payload;
     },
@@ -86,6 +89,7 @@ const authSlice = createSlice({
 
 export const {
   setAccount,
+  clearAccount,
   setRole,
   setSellerProfile,
   updateAccount,

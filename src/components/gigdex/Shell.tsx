@@ -4,6 +4,7 @@ import {
   Bell,
   BriefcaseBusiness,
   LayoutDashboard,
+  LogOut,
   Menu,
   MessageCircle,
   Plus,
@@ -15,7 +16,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { media } from "@/lib/gigdex-data";
-import { useAppSelector } from "@/lib/store";
+import { clearAccount } from "@/lib/auth-slice";
+import { useAppDispatch, useAppSelector } from "@/lib/store";
 
 const links = [
   { to: "/", label: "Home" },
@@ -29,7 +31,13 @@ const links = [
 export function SiteShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const account = useAppSelector((state) => state.auth.account);
+  const dispatch = useAppDispatch();
   const profileId = account?.id ?? "great-ife-student";
+
+  const handleLogout = () => {
+    dispatch(clearAccount());
+    setMenuOpen(false);
+  };
 
   return (
     <div className="site-frame">
@@ -87,7 +95,17 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 <MessageCircle aria-hidden="true" />
               </Link>
             </Button>
-            {!account && (
+            {account ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="header-logout-link"
+                onClick={handleLogout}
+              >
+                <LogOut aria-hidden="true" /> Log out
+              </Button>
+            ) : (
               <Button asChild variant="ghost" size="sm" className="header-login-link">
                 <Link to="/login">Log in</Link>
               </Button>
@@ -115,7 +133,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
             <Button
               variant="ghost"
               size="icon"
-              className="mobile-menu-trigger"
+              className="mobile-menu-trigger hidden max-[760px]:inline-flex"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((open) => !open)}
@@ -143,14 +161,23 @@ export function SiteShell({ children }: { children: ReactNode }) {
               Trust & safety
             </Link>
             {account ? (
-              <Link
-                to="/profile/$id"
-                params={{ id: profileId }}
-                className="nav-link"
-                onClick={() => setMenuOpen(false)}
-              >
-                My profile · {account.role}
-              </Link>
+              <>
+                <Link
+                  to="/profile/$id"
+                  params={{ id: profileId }}
+                  className="nav-link"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  My profile · {account.role}
+                </Link>
+                <button
+                  type="button"
+                  className="nav-link mobile-nav__logout"
+                  onClick={handleLogout}
+                >
+                  <LogOut size={15} aria-hidden="true" /> Log out
+                </button>
+              </>
             ) : (
               <Link to="/login" className="nav-link" onClick={() => setMenuOpen(false)}>
                 Log in

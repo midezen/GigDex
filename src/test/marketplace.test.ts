@@ -79,4 +79,36 @@ describe("student marketplace workflows", () => {
     expect(state.contacts[0]?.kind).toBe("hire");
     expect(state.contacts[0]?.replies?.[0]?.senderId).toBe("seller-1");
   });
+
+  it("stores a job proposal as a buyer-facing proposal conversation", () => {
+    const proposalConversation = {
+      id: "proposal-thread-1",
+      serviceId: "job-1",
+      serviceTitle: "Build a portfolio website",
+      providerId: "buyer-1",
+      providerName: "Ife Balogun",
+      requesterId: "seller-1",
+      requesterName: "Ada Oluwaseun",
+      requesterEmail: "ada@oauife.edu.ng",
+      kind: "proposal" as const,
+      message: "I can build this with a custom responsive layout.",
+      createdAt: "2026-12-11T00:05:00.000Z",
+      jobId: "job-1",
+      proposalAmount: 45000,
+      proposalTimeline: "One week",
+    };
+
+    const state = marketplaceReducer(
+      marketplaceReducer(undefined, createServiceContact(proposalConversation)),
+      createServiceContact({
+        ...proposalConversation,
+        id: "proposal-thread-2",
+        proposalAmount: 42000,
+      }),
+    );
+
+    expect(state.contacts).toHaveLength(1);
+    expect(state.contacts[0]?.kind).toBe("proposal");
+    expect(state.contacts[0]?.proposalAmount).toBe(42000);
+  });
 });
