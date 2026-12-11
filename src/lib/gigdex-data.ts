@@ -1,21 +1,12 @@
-import campusAsset from "@/assets/campus.webp.asset.json";
-import laptopAsset from "@/assets/laptop.webp.asset.json";
-import phoneAsset from "@/assets/phone.webp.asset.json";
-import headphonesAsset from "@/assets/headphones.webp.asset.json";
-import cameraAsset from "@/assets/camera.webp.asset.json";
-import adaAsset from "@/assets/ada.webp.asset.json";
-import tobiAsset from "@/assets/tobi.webp.asset.json";
-import ifeAsset from "@/assets/ife.webp.asset.json";
-
 export const media = {
-  campus: campusAsset.url,
-  laptop: laptopAsset.url,
-  phone: phoneAsset.url,
-  headphones: headphonesAsset.url,
-  camera: cameraAsset.url,
-  ada: adaAsset.url,
-  tobi: tobiAsset.url,
-  ife: ifeAsset.url,
+  campus: "/images/gigdex/campus.webp",
+  laptop: "/images/gigdex/laptop.webp",
+  phone: "/images/gigdex/phone.webp",
+  headphones: "/images/gigdex/headphones.webp",
+  camera: "/images/gigdex/camera.webp",
+  ada: "/images/gigdex/ada.webp",
+  tobi: "/images/gigdex/tobi.webp",
+  ife: "/images/gigdex/ife.webp",
 };
 
 export type ProductCondition = "New" | "Like New" | "Good" | "Fair";

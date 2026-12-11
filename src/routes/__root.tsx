@@ -12,7 +12,8 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { readStoredAccount, type AppStore } from "../lib/store";
+import { hydrateMarketplace } from "../lib/marketplace-slice";
+import { readStoredAccount, readStoredMarketplace, type AppStore } from "../lib/store";
 import { setAccount } from "../lib/auth-slice";
 
 function NotFoundComponent() {
@@ -140,6 +141,8 @@ function RootComponent() {
   useEffect(() => {
     const account = readStoredAccount();
     if (account) store.dispatch(setAccount(account));
+    const marketplace = readStoredMarketplace();
+    if (marketplace) store.dispatch(hydrateMarketplace(marketplace));
   }, [store]);
 
   return (

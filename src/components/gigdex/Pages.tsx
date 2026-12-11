@@ -18,50 +18,96 @@ export function HomePage() {
   return (
     <SiteShell>
       <section className="home-hero">
-        <img src={media.campus} alt="Students sharing ideas around a laptop" className="home-hero__image" />
+        <img
+          src={media.campus}
+          alt="Students sharing ideas around a laptop"
+          className="home-hero__image"
+        />
         <div className="home-hero__content">
-          <span className="eyebrow hero-eyebrow"><Sparkles size={14} aria-hidden="true" /> Built for the Great Ife community</span>
+          <span className="eyebrow hero-eyebrow">
+            <Sparkles size={14} aria-hidden="true" /> Built for the Great Ife community
+          </span>
           <h1>Your Skills. Your Finds. Your Marketplace.</h1>
-          <p className="home-hero__copy">Discover talented students, find great deals, and turn your skills into income — all within the Great Ife community.</p>
+          <p className="home-hero__copy">
+            Discover talented students, find great deals, and turn your skills into income — all
+            within the Great Ife community.
+          </p>
           <div className="hero-actions">
-            <Button asChild size="lg"><Link to="/marketplace">Explore marketplace <ArrowRight aria-hidden="true" /></Link></Button>
-            <Button asChild variant="outline" size="lg"><Link to="/register">Start selling</Link></Button>
+            <Button asChild size="lg">
+              <Link to="/marketplace">
+                Explore marketplace <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="lg">
+              <Link to="/register">Start selling</Link>
+            </Button>
           </div>
-          <form className="hero-search" onSubmit={(event) => { event.preventDefault(); setSearched(true); }}>
+          <form
+            className="hero-search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setSearched(true);
+            }}
+          >
             <Sparkles className="hero-search__icon" size={17} aria-hidden="true" />
             <input
               value={query}
-              onChange={(event) => { setQuery(event.target.value); setSearched(false); }}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setSearched(false);
+              }}
               aria-label="Search demo listings"
               placeholder="Describe what you're looking for..."
             />
-            <Button type="submit" size="sm">Search</Button>
+            <Button type="submit" size="sm">
+              Search
+            </Button>
           </form>
           {searched && (
             <div className="search-results" role="status">
-              {query.trim() && results.length > 0 ? results.slice(0, 3).map((listing) => (
-                <Link
-                  key={listing.id}
-                  to={"seller" in listing ? "/marketplace/$id" : "/services/$id"}
-                  params={{ id: listing.id }}
-                >
-                  <span>{listing.title}</span><strong>{formatNaira(listing.price)}</strong>
-                </Link>
-              )) : <span>{query.trim() ? "No matching sample listings. Try a broader search." : "Enter a product or service to search sample listings."}</span>}
+              {query.trim() && results.length > 0 ? (
+                results.slice(0, 3).map((listing) => (
+                  <Link
+                    key={listing.id}
+                    to={"seller" in listing ? "/marketplace/$id" : "/services/$id"}
+                    params={{ id: listing.id }}
+                  >
+                    <span>{listing.title}</span>
+                    <strong>{formatNaira(listing.price)}</strong>
+                  </Link>
+                ))
+              ) : (
+                <span>
+                  {query.trim()
+                    ? "No matching sample listings. Try a broader search."
+                    : "Enter a product or service to search sample listings."}
+                </span>
+              )}
             </div>
           )}
           <div className="hero-meta">
-            <span><ShieldCheck size={15} aria-hidden="true" /> Student-first community</span>
-            <span><BadgeCheck size={15} aria-hidden="true" /> Trust built into every profile</span>
-            <span><Star size={15} aria-hidden="true" /> One account, every side hustle</span>
+            <span>
+              <ShieldCheck size={15} aria-hidden="true" /> Student-first community
+            </span>
+            <span>
+              <BadgeCheck size={15} aria-hidden="true" /> Trust built into every profile
+            </span>
+            <span>
+              <Star size={15} aria-hidden="true" /> One account, every side hustle
+            </span>
           </div>
         </div>
       </section>
 
       <section className="page-width page-section">
         <div className="section-heading">
-          <div><h2>Find your next opportunity</h2><p>Browse what Great Ife students are offering and looking for.</p></div>
-          <Link className="text-link" to="/services">Explore services <ArrowRight size={15} aria-hidden="true" /></Link>
+          <div>
+            <h2>Find your next opportunity</h2>
+            <p>Browse what Great Ife students are offering and looking for.</p>
+          </div>
+          <Link className="text-link" to="/services">
+            Explore services <ArrowRight size={15} aria-hidden="true" />
+          </Link>
         </div>
         <div className="category-grid">
           {[
@@ -71,8 +117,13 @@ export function HomePage() {
             ["Books & materials", "Useful finds for your studies", "/marketplace"],
           ].map(([title, detail, to]) => (
             <Link key={title} to={to} className="category-tile">
-              <span className="category-icon"><Sparkles size={18} aria-hidden="true" /></span>
-              <span><strong>{title}</strong><small>{detail}</small></span>
+              <span className="category-icon">
+                <Sparkles size={18} aria-hidden="true" />
+              </span>
+              <span>
+                <strong>{title}</strong>
+                <small>{detail}</small>
+              </span>
             </Link>
           ))}
         </div>
@@ -80,35 +131,98 @@ export function HomePage() {
 
       <section className="page-width page-section">
         <div className="section-heading">
-          <div><h2>Services students recommend</h2><p>Realistic sample profiles and offers for this prototype.</p></div>
-          <Link className="text-link" to="/services">Browse services <ArrowRight size={15} aria-hidden="true" /></Link>
+          <div>
+            <h2>Services students recommend</h2>
+            <p>Realistic sample profiles and offers for this prototype.</p>
+          </div>
+          <Link className="text-link" to="/services">
+            Browse services <ArrowRight size={15} aria-hidden="true" />
+          </Link>
         </div>
-        <div className="listing-grid">{services.slice(0, 4).map((service) => <ServiceCard key={service.id} service={service} />)}</div>
+        <div className="listing-grid">
+          {services.slice(0, 4).map((service) => (
+            <ServiceCard key={service.id} service={service} />
+          ))}
+        </div>
       </section>
 
       <section className="page-width page-section">
         <div className="section-heading">
-          <div><h2>Good finds, close to campus</h2><p>Pre-loved and new items shared by the student community.</p></div>
-          <Link className="text-link" to="/marketplace">Open marketplace <ArrowRight size={15} aria-hidden="true" /></Link>
+          <div>
+            <h2>Good finds, close to campus</h2>
+            <p>Pre-loved and new items shared by the student community.</p>
+          </div>
+          <Link className="text-link" to="/marketplace">
+            Open marketplace <ArrowRight size={15} aria-hidden="true" />
+          </Link>
         </div>
-        <div className="listing-grid">{products.slice(0, 4).map((product) => <ProductCard key={product.id} product={product} />)}</div>
+        <div className="listing-grid">
+          {products.slice(0, 4).map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
       </section>
 
       <section className="trust-band">
         <div className="page-width trust-band__inner">
-          <div><h2>Good deals start with trust.</h2><p>GigDex is designed to make it easier to meet, transact, and build a reputation within the OAU community.</p></div>
+          <div>
+            <h2>Good deals start with trust.</h2>
+            <p>
+              GigDex is designed to make it easier to meet, transact, and build a reputation within
+              the OAU community.
+            </p>
+          </div>
           <div className="trust-points">
-            <div className="trust-point"><ShieldCheck size={17} aria-hidden="true" /><span>Clear verification steps — not just an email address</span></div>
-            <div className="trust-point"><BadgeCheck size={17} aria-hidden="true" /><span>Ratings and order history help build confidence</span></div>
-            <div className="trust-point"><Sparkles size={17} aria-hidden="true" /><span>Suggested public, well-lit exchange guidance</span></div>
+            <div className="trust-point">
+              <ShieldCheck size={17} aria-hidden="true" />
+              <span>Clear verification steps — not just an email address</span>
+            </div>
+            <div className="trust-point">
+              <BadgeCheck size={17} aria-hidden="true" />
+              <span>Ratings and order history help build confidence</span>
+            </div>
+            <div className="trust-point">
+              <Sparkles size={17} aria-hidden="true" />
+              <span>Suggested public, well-lit exchange guidance</span>
+            </div>
           </div>
         </div>
       </section>
       <section className="page-width page-section">
-        <div className="section-heading"><div><h2>One community. Many ways to grow.</h2><p>Start with a service, find a product, or create a listing when you are ready.</p></div><Button asChild><Link to="/how-it-works">See how GigDex works <ArrowRight aria-hidden="true" /></Link></Button></div>
+        <div className="section-heading">
+          <div>
+            <h2>One community. Many ways to grow.</h2>
+            <p>Start with a service, find a product, or create a listing when you are ready.</p>
+          </div>
+          <Button asChild>
+            <Link to="/how-it-works">
+              See how GigDex works <ArrowRight aria-hidden="true" />
+            </Link>
+          </Button>
+        </div>
         <div className="how-grid">
-          {[["01", "Discover", "Search student services and listings for something that fits your needs."], ["02", "Agree clearly", "Confirm the scope, price, deadline, and exchange details before proceeding."], ["03", "Build your reputation", "Keep a clear history and ask for reviews after completed transactions."]].map(([number, title, copy]) => (
-            <article key={number} className="how-step"><span className="how-step__num">{number}</span><h3>{title}</h3><p>{copy}</p></article>
+          {[
+            [
+              "01",
+              "Discover",
+              "Search student services and listings for something that fits your needs.",
+            ],
+            [
+              "02",
+              "Agree clearly",
+              "Confirm the scope, price, deadline, and exchange details before proceeding.",
+            ],
+            [
+              "03",
+              "Build your reputation",
+              "Keep a clear history and ask for reviews after completed transactions.",
+            ],
+          ].map(([number, title, copy]) => (
+            <article key={number} className="how-step">
+              <span className="how-step__num">{number}</span>
+              <h3>{title}</h3>
+              <p>{copy}</p>
+            </article>
           ))}
         </div>
       </section>
@@ -119,26 +233,76 @@ export function HomePage() {
 export function BrowsePage({ kind }: { kind: "product" | "service" }) {
   const [query, setQuery] = useState("");
   const title = kind === "product" ? "The student marketplace" : "Services by Great Ife students";
-  const subtitle = kind === "product"
-    ? "Find useful items from students around campus, from electronics to hostel essentials."
-    : "Discover skilled students for creative, academic, and professional work.";
+  const subtitle =
+    kind === "product"
+      ? "Find useful items from students around campus, from electronics to hostel essentials."
+      : "Discover skilled students for creative, academic, and professional work.";
 
   return (
     <SiteShell>
       <div className="page-width">
-        <header className="page-intro"><span className="eyebrow">{kind === "product" ? "GigDex Market" : "GigDex Services"}</span><h1>{title}</h1><p>{subtitle}</p></header>
+        <header className="page-intro">
+          <span className="eyebrow">
+            {kind === "product" ? "GigDex Market" : "GigDex Services"}
+          </span>
+          <h1>{title}</h1>
+          <p>{subtitle}</p>
+        </header>
         <div className="browse-toolbar">
-          <input className="field-control" aria-label="Search listings" placeholder={`Search ${kind === "product" ? "products" : "services"}`} value={query} onChange={(event) => setQuery(event.target.value)} />
-          <select className="filter-select" aria-label="Sort listings"><option>Most relevant</option><option>Price: low to high</option><option>Top rated</option></select>
-          <select className="filter-select" aria-label="Filter by price"><option>Any price</option><option>Under ₦10,000</option><option>Under ₦50,000</option></select>
-          {kind === "product" && <select className="filter-select" aria-label="Filter by condition"><option>Any condition</option><option>New</option><option>Like New</option><option>Good</option><option>Fair</option></select>}
+          <input
+            className="field-control"
+            aria-label="Search listings"
+            placeholder={`Search ${kind === "product" ? "products" : "services"}`}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <select className="filter-select" aria-label="Sort listings">
+            <option>Most relevant</option>
+            <option>Price: low to high</option>
+            <option>Top rated</option>
+          </select>
+          <select className="filter-select" aria-label="Filter by price">
+            <option>Any price</option>
+            <option>Under ₦10,000</option>
+            <option>Under ₦50,000</option>
+          </select>
+          {kind === "product" && (
+            <select className="filter-select" aria-label="Filter by condition">
+              <option>Any condition</option>
+              <option>New</option>
+              <option>Like New</option>
+              <option>Good</option>
+              <option>Fair</option>
+            </select>
+          )}
         </div>
-        <div className="category-filters"><button className="category-filter is-active">All categories</button><button className="category-filter">{kind === "product" ? "Electronics" : "Design"}</button><button className="category-filter">{kind === "product" ? "Books & materials" : "Tutoring"}</button><button className="category-filter">{kind === "product" ? "Fashion" : "Photography"}</button></div>
-        <p className="results-caption">{kind === "product" ? products.length : services.length} sample listings · demo data only</p>
+        <div className="category-filters">
+          <button className="category-filter is-active">All categories</button>
+          <button className="category-filter">
+            {kind === "product" ? "Electronics" : "Design"}
+          </button>
+          <button className="category-filter">
+            {kind === "product" ? "Books & materials" : "Tutoring"}
+          </button>
+          <button className="category-filter">
+            {kind === "product" ? "Fashion" : "Photography"}
+          </button>
+        </div>
+        <p className="results-caption">
+          {kind === "product" ? products.length : services.length} sample listings · demo data only
+        </p>
         <div className="listing-grid">
           {kind === "product"
-            ? products.filter((item) => `${item.title} ${item.category}`.toLowerCase().includes(query.toLowerCase())).map((item) => <ProductCard key={item.id} product={item} />)
-            : services.filter((item) => `${item.title} ${item.category}`.toLowerCase().includes(query.toLowerCase())).map((item) => <ServiceCard key={item.id} service={item} />)}
+            ? products
+                .filter((item) =>
+                  `${item.title} ${item.category}`.toLowerCase().includes(query.toLowerCase()),
+                )
+                .map((item) => <ProductCard key={item.id} product={item} />)
+            : services
+                .filter((item) =>
+                  `${item.title} ${item.category}`.toLowerCase().includes(query.toLowerCase()),
+                )
+                .map((item) => <ServiceCard key={item.id} service={item} />)}
         </div>
       </div>
     </SiteShell>
@@ -157,21 +321,74 @@ export function ListingDetailPage({ kind, id }: { kind: "product" | "service"; i
   return (
     <SiteShell>
       <div className="page-width">
-        <header className="page-intro"><span className="eyebrow">{kind === "product" ? "Marketplace listing" : "Service details"}</span><h1>{listing.title}</h1><p>Sample listing · Demo profiles and transactions are illustrative.</p></header>
+        <header className="page-intro">
+          <span className="eyebrow">
+            {kind === "product" ? "Marketplace listing" : "Service details"}
+          </span>
+          <h1>{listing.title}</h1>
+          <p>Sample listing · Demo profiles and transactions are illustrative.</p>
+        </header>
         <div className="detail-grid">
           <div>
-            <img className="detail-image" src={kind === "product" ? product.image : service.image} alt={listing.title} />
-            <div className="detail-meta"><span>{kind === "product" ? product.category : service.category}</span><span>{kind === "product" ? product.location : service.delivery}</span></div>
+            <img
+              className="detail-image"
+              src={kind === "product" ? product.image : service.image}
+              alt={listing.title}
+            />
+            <div className="detail-meta">
+              <span>{kind === "product" ? product.category : service.category}</span>
+              <span>{kind === "product" ? product.location : service.delivery}</span>
+            </div>
             <p className="detail-description">{listing.description}</p>
-            <div className="detail-copy-block"><h2>Before you agree</h2><p>Confirm the price, scope, timing, and any collection or delivery details directly before moving forward.</p></div>
+            <div className="detail-copy-block">
+              <h2>Before you agree</h2>
+              <p>
+                Confirm the price, scope, timing, and any collection or delivery details directly
+                before moving forward.
+              </p>
+            </div>
           </div>
           <aside className="detail-side">
-            <span className="eyebrow">{kind === "product" ? product.condition : "Student service"}</span>
-            <div className="detail-price">{kind === "service" ? "From " : ""}{formatNaira(price)}</div>
-            <div className="seller-line"><img src={avatar} alt="" /><span><strong>{seller}</strong><small>{kind === "product" ? product.department : service.department}</small></span><BadgeCheck className="seller-verified" size={16} aria-label="Demo verification" /></div>
-            <div className="detail-action-stack"><Button onClick={() => setCheckoutOpen((open) => !open)}>{kind === "product" ? "Buy now" : "Book service"}</Button><Button variant="outline" onClick={() => setCheckoutOpen((open) => !open)}>Contact {kind === "product" ? "seller" : "provider"}</Button></div>
-            <div className="demo-note">Payments and messaging are not connected in this preview. No payment will be initiated.</div>
-            {checkoutOpen && <div className="checkout-preview"><h3>Order preview</h3><p>Item: {listing.title}</p><p>Amount: {formatNaira(price)}</p><p>Payment status: <strong>Not initiated</strong></p><Button variant="outline" size="sm" onClick={() => setCheckoutOpen(false)}>Close preview</Button></div>}
+            <span className="eyebrow">
+              {kind === "product" ? product.condition : "Student service"}
+            </span>
+            <div className="detail-price">
+              {kind === "service" ? "From " : ""}
+              {formatNaira(price)}
+            </div>
+            <div className="seller-line">
+              <img src={avatar} alt="" />
+              <span>
+                <strong>{seller}</strong>
+                <small>{kind === "product" ? product.department : service.department}</small>
+              </span>
+              <BadgeCheck className="seller-verified" size={16} aria-label="Demo verification" />
+            </div>
+            <div className="detail-action-stack">
+              <Button onClick={() => setCheckoutOpen((open) => !open)}>
+                {kind === "product" ? "Buy now" : "Book service"}
+              </Button>
+              <Button variant="outline" onClick={() => setCheckoutOpen((open) => !open)}>
+                Contact {kind === "product" ? "seller" : "provider"}
+              </Button>
+            </div>
+            <div className="demo-note">
+              Messaging and hire requests are saved locally in this preview. Payments are not
+              connected and no payment will be initiated.
+            </div>
+            {checkoutOpen && (
+              <div className="checkout-preview">
+                <h3>Order preview</h3>
+                <p>Item: {listing.title}</p>
+                <p>Amount: {formatNaira(price)}</p>
+                <p>
+                  Payment status: <strong>Not initiated</strong>
+                </p>
+                <Button variant="outline" size="sm" onClick={() => setCheckoutOpen(false)}>
+                  Close preview
+                </Button>
+              </div>
+            )}
           </aside>
         </div>
       </div>
@@ -186,8 +403,21 @@ export function BasicPage({ title, description }: { title: string; description: 
         <span className="eyebrow">GigDex · Demo preview</span>
         <h1 className="font-display">{title}</h1>
         <p className="detail-description">{description}</p>
-        <div className="detail-copy-block"><h2>Prototype status</h2><p>This screen is a prototype. Accounts, student checks, messaging, AI, payments, and transaction records are not connected to live services.</p></div>
-        <div className="hero-actions"><Button asChild><Link to="/marketplace">Browse marketplace</Link></Button><Button asChild variant="outline"><Link to="/services">Explore services</Link></Button></div>
+        <div className="detail-copy-block">
+          <h2>Prototype status</h2>
+          <p>
+            This screen is a prototype. Accounts, student checks, messaging, AI, payments, and
+            transaction records are not connected to live services.
+          </p>
+        </div>
+        <div className="hero-actions">
+          <Button asChild>
+            <Link to="/marketplace">Browse marketplace</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/services">Explore services</Link>
+          </Button>
+        </div>
       </section>
     </SiteShell>
   );

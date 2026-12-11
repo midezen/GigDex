@@ -3,7 +3,6 @@ import { Link } from "@tanstack/react-router";
 import {
   Bell,
   BriefcaseBusiness,
-  CircleHelp,
   LayoutDashboard,
   Menu,
   MessageCircle,
@@ -21,6 +20,7 @@ import { useAppSelector } from "@/lib/store";
 const links = [
   { to: "/", label: "Home" },
   { to: "/services", label: "Services" },
+  { to: "/jobs", label: "Jobs" },
   { to: "/marketplace", label: "Marketplace" },
   { to: "/how-it-works", label: "How it works" },
   { to: "/ai-assistant", label: "AI assistant" },
@@ -93,16 +93,25 @@ export function SiteShell({ children }: { children: ReactNode }) {
               </Button>
             )}
             <Button asChild variant="outline" size="sm" className="post-listing-link">
-              <Link
-                to={account ? "/profile/$id" : "/register"}
-                params={account ? { id: profileId } : undefined}
-              >
-                <Plus aria-hidden="true" /> {account ? "My profile" : "Join GigDex"}
-              </Link>
+              {account ? (
+                <Link to="/profile/$id" params={{ id: profileId }}>
+                  <Plus aria-hidden="true" /> My profile
+                </Link>
+              ) : (
+                <Link to="/register">
+                  <Plus aria-hidden="true" /> Join GigDex
+                </Link>
+              )}
             </Button>
-            <Link to="/profile/$id" params={{ id: profileId }} aria-label="Open profile">
-              <img src={media.ife} alt="" className="header-avatar" />
-            </Link>
+            {account ? (
+              <Link to="/profile/$id" params={{ id: profileId }} aria-label="Open profile">
+                <img src={account.avatarDataUrl ?? media.ife} alt="" className="header-avatar" />
+              </Link>
+            ) : (
+              <Link to="/profile/$id" params={{ id: profileId }} aria-label="Open profile">
+                <img src={media.ife} alt="" className="header-avatar" />
+              </Link>
+            )}
             <Button
               variant="ghost"
               size="icon"
@@ -172,6 +181,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
             </div>
             <nav className="footer-links" aria-label="Footer navigation">
               <Link to="/services">Explore services</Link>
+              <Link to="/jobs">Student jobs</Link>
               <Link to="/marketplace">Marketplace</Link>
               <Link to="/how-it-works">How it works</Link>
               <Link to="/trust-and-safety">Trust & safety</Link>
@@ -193,13 +203,13 @@ export function SiteShell({ children }: { children: ReactNode }) {
           <BriefcaseBusiness size={18} aria-hidden="true" />
           Services
         </Link>
+        <Link to="/jobs" activeProps={{ className: "is-active" }}>
+          <BriefcaseBusiness size={18} aria-hidden="true" />
+          Jobs
+        </Link>
         <Link to="/marketplace" activeProps={{ className: "is-active" }}>
           <ShoppingBag size={18} aria-hidden="true" />
           Market
-        </Link>
-        <Link to="/dashboard" activeProps={{ className: "is-active" }}>
-          <CircleHelp size={18} aria-hidden="true" />
-          My GigDex
         </Link>
       </nav>
     </div>
