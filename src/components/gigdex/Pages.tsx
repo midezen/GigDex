@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router-dom";
 import { ArrowRight, BadgeCheck, ShieldCheck, Sparkles, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProductCard, ServiceCard } from "@/components/gigdex/Cards";
@@ -69,8 +69,9 @@ export function HomePage() {
                 results.slice(0, 3).map((listing) => (
                   <Link
                     key={listing.id}
-                    to={"seller" in listing ? "/marketplace/$id" : "/services/$id"}
-                    params={{ id: listing.id }}
+                    to={
+                      "seller" in listing ? `/marketplace/${listing.id}` : `/services/${listing.id}`
+                    }
                   >
                     <span>{listing.title}</span>
                     <strong>{formatNaira(listing.price)}</strong>

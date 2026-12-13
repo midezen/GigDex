@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router-dom";
 import { Check, MessageCircle, Send, UserRoundCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createServiceContact } from "@/lib/marketplace-slice";

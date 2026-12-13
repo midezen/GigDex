@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, NavLink } from "react-router-dom";
 import {
   Bell,
   BriefcaseBusiness,
@@ -51,14 +51,13 @@ export function SiteShell({ children }: { children: ReactNode }) {
           </Link>
           <nav className="desktop-nav" aria-label="Main navigation">
             {links.map((link) => (
-              <Link
+              <NavLink
                 key={link.to}
                 to={link.to}
-                className="nav-link"
-                activeProps={{ className: "nav-link is-active" }}
+                className={({ isActive }) => `nav-link${isActive ? " is-active" : ""}`}
               >
                 {link.label}
-              </Link>
+              </NavLink>
             ))}
           </nav>
           <div className="header-actions">
@@ -112,7 +111,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
             )}
             <Button asChild variant="outline" size="sm" className="post-listing-link">
               {account ? (
-                <Link to="/profile/$id" params={{ id: profileId }}>
+                <Link to={`/profile/${profileId}`}>
                   <Plus aria-hidden="true" /> My profile
                 </Link>
               ) : (
@@ -122,11 +121,11 @@ export function SiteShell({ children }: { children: ReactNode }) {
               )}
             </Button>
             {account ? (
-              <Link to="/profile/$id" params={{ id: profileId }} aria-label="Open profile">
+              <Link to={`/profile/${profileId}`} aria-label="Open profile">
                 <img src={account.avatarDataUrl ?? media.ife} alt="" className="header-avatar" />
               </Link>
             ) : (
-              <Link to="/profile/$id" params={{ id: profileId }} aria-label="Open profile">
+              <Link to={`/profile/${profileId}`} aria-label="Open profile">
                 <img src={media.ife} alt="" className="header-avatar" />
               </Link>
             )}
@@ -163,8 +162,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
             {account ? (
               <>
                 <Link
-                  to="/profile/$id"
-                  params={{ id: profileId }}
+                  to={`/profile/${profileId}`}
                   className="nav-link"
                   onClick={() => setMenuOpen(false)}
                 >
@@ -222,22 +220,25 @@ export function SiteShell({ children }: { children: ReactNode }) {
         </div>
       </footer>
       <nav className="mobile-bottom-nav" aria-label="Quick navigation">
-        <Link to="/" activeProps={{ className: "is-active" }}>
+        <NavLink to="/" className={({ isActive }) => (isActive ? "is-active" : undefined)}>
           <LayoutDashboard size={18} aria-hidden="true" />
           Home
-        </Link>
-        <Link to="/services" activeProps={{ className: "is-active" }}>
+        </NavLink>
+        <NavLink to="/services" className={({ isActive }) => (isActive ? "is-active" : undefined)}>
           <BriefcaseBusiness size={18} aria-hidden="true" />
           Services
-        </Link>
-        <Link to="/jobs" activeProps={{ className: "is-active" }}>
+        </NavLink>
+        <NavLink to="/jobs" className={({ isActive }) => (isActive ? "is-active" : undefined)}>
           <BriefcaseBusiness size={18} aria-hidden="true" />
           Jobs
-        </Link>
-        <Link to="/marketplace" activeProps={{ className: "is-active" }}>
+        </NavLink>
+        <NavLink
+          to="/marketplace"
+          className={({ isActive }) => (isActive ? "is-active" : undefined)}
+        >
           <ShoppingBag size={18} aria-hidden="true" />
           Market
-        </Link>
+        </NavLink>
       </nav>
     </div>
   );

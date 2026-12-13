@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router-dom";
 import { ArrowRight, BriefcaseBusiness, Plus, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteShell } from "@/components/gigdex/Shell";
@@ -91,9 +91,7 @@ export function JobBoard() {
           <div className="job-signin-note">
             <p>Switch to buyer mode in your profile to post a job. You can send proposals below.</p>
             <Button asChild size="sm" variant="outline">
-              <Link to="/profile/$id" params={{ id: account.id }}>
-                Open profile
-              </Link>
+              <Link to={`/profile/${account.id}`}>Open profile</Link>
             </Button>
           </div>
         )}

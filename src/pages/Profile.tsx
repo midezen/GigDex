@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link, useParams } from "react-router-dom";
 import {
   ArrowRight,
   BadgeCheck,
@@ -16,11 +16,11 @@ import { ProfileDetailsEditor } from "@/components/gigdex/ProfileDetailsEditor";
 import { SellerOnboarding } from "@/components/gigdex/SellerOnboarding";
 import { ServiceContactActions } from "@/components/gigdex/ServiceContactActions";
 import { setAvailability, setRole, setSellerProfile, updateAccount } from "@/lib/auth-slice";
-import { formatNaira, pageHead, services } from "@/lib/gigdex-data";
+import { formatNaira, services } from "@/lib/gigdex-data";
 import { useAppDispatch, useAppSelector } from "@/lib/store";
 
 function ProfilePage() {
-  const { id } = Route.useParams();
+  const { id } = useParams();
   const account = useAppSelector((state) => state.auth.account);
   const jobs = useAppSelector((state) => state.marketplace.jobs);
   const proposals = useAppSelector((state) => state.marketplace.proposals);
@@ -412,11 +412,4 @@ function ProfilePage() {
   );
 }
 
-export const Route = createFileRoute("/profile/$id")({
-  head: () =>
-    pageHead(
-      "Student profile | GigDex",
-      "Review a student profile, skills, services, and listings in the GigDex prototype.",
-    ),
-  component: ProfilePage,
-});
+export default ProfilePage;

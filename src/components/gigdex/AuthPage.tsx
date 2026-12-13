@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   BadgeCheck,
@@ -51,7 +51,7 @@ export function AuthPage({ mode }: AuthPageProps) {
       ...(sellerProfile ? { sellerProfile } : {}),
     };
     dispatch(setAccount(account));
-    void navigate({ to: "/profile/$id", params: { id: account.id } });
+    void navigate(`/profile/${account.id}`);
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -87,7 +87,7 @@ export function AuthPage({ mode }: AuthPageProps) {
     }
 
     dispatch(setAccount(savedAccount));
-    void navigate({ to: "/profile/$id", params: { id: savedAccount.id } });
+    void navigate(`/profile/${savedAccount.id}`);
   };
 
   return (

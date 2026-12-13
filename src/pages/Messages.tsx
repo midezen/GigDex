@@ -1,11 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router-dom";
 import { ArrowUpRight, CreditCard, MessageCircle, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteShell } from "@/components/gigdex/Shell";
 import { replyToServiceContact, type ServiceContact } from "@/lib/marketplace-slice";
-import { pageHead } from "@/lib/gigdex-data";
 import { useAppDispatch, useAppSelector } from "@/lib/store";
 
 function MessagesPage() {
@@ -251,8 +249,4 @@ function ConversationCard({
   );
 }
 
-export const Route = createFileRoute("/messages")({
-  head: () =>
-    pageHead("Messages | GigDex", "Preview where OAU marketplace conversations will appear."),
-  component: MessagesPage,
-});
+export default MessagesPage;

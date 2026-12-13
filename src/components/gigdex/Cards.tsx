@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link } from "react-router-dom";
 import { BadgeCheck, Heart, MapPin, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ServiceContactActions } from "@/components/gigdex/ServiceContactActions";
@@ -14,11 +14,7 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <article className="product-card">
       <div className="product-card__media">
-        <Link
-          to="/marketplace/$id"
-          params={{ id: product.id }}
-          aria-label={`View ${product.title}`}
-        >
+        <Link to={`/marketplace/${product.id}`} aria-label={`View ${product.title}`}>
           <img src={product.image} alt={product.title} loading="lazy" />
         </Link>
         <span className={conditionClass(product.condition)}>{product.condition}</span>
@@ -34,7 +30,7 @@ export function ProductCard({ product }: { product: Product }) {
         </Button>
       </div>
       <div className="product-card__body">
-        <Link to="/marketplace/$id" params={{ id: product.id }} className="product-card__title">
+        <Link to={`/marketplace/${product.id}`} className="product-card__title">
           {product.title}
         </Link>
         <div className="product-card__price">{formatNaira(product.price)}</div>
@@ -63,11 +59,7 @@ export function ServiceCard({ service }: { service: Service }) {
   return (
     <article className="service-card">
       <div className="service-card__media">
-        <Link
-          to="/profile/$id"
-          params={{ id: service.providerId }}
-          className="service-card__provider"
-        >
+        <Link to={`/profile/${service.providerId}`} className="service-card__provider">
           <img src={service.avatar} alt="" className="provider-avatar" loading="lazy" />
           <span>
             <span className="seller-line__name">
@@ -85,7 +77,7 @@ export function ServiceCard({ service }: { service: Service }) {
         </Link>
       </div>
       <div className="service-card__body">
-        <Link to="/services/$id" params={{ id: service.id }} className="service-card__title">
+        <Link to={`/services/${service.id}`} className="service-card__title">
           {service.title}
         </Link>
         <div className="service-card__rating">
