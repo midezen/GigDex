@@ -18,6 +18,10 @@ import { Button } from "@/components/ui/button";
 import { media } from "@/lib/gigdex-data";
 import { clearAccount } from "@/lib/auth-slice";
 import { useAppDispatch, useAppSelector } from "@/lib/store";
+import { logout } from "@/data/apiCalls/auth";
+import { clearToken } from "@/data/axiosInstance";
+import { showApiError } from "@/data/apiCalls/errors";
+import { toast } from "sonner";
 
 const links = [
   { to: "/", label: "Home" },
@@ -34,9 +38,17 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const dispatch = useAppDispatch();
   const profileId = account?.id ?? "great-ife-student";
 
-  const handleLogout = () => {
-    dispatch(clearAccount());
-    setMenuOpen(false);
+  const handleLogout = async () => {
+    try {
+      await logout();
+      toast.success("You have been logged out.");
+    } catch (error) {
+      showApiError(error, "The local session will be cleared.");
+    } finally {
+      clearToken();
+      dispatch(clearAccount());
+      setMenuOpen(false);
+    }
   };
 
   return (

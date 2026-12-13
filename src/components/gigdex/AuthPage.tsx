@@ -18,7 +18,11 @@ import {
   type StudentRole,
 } from "@/lib/auth-slice";
 import { media } from "@/lib/gigdex-data";
-import { readStoredAccount, useAppDispatch, useAppSelector } from "@/lib/store";
+import { useAppDispatch } from "@/lib/store";
+import { login, mapApiUser, register as registerAccount } from "@/data/apiCalls/auth";
+import { setToken } from "@/data/axiosInstance";
+import { showApiError } from "@/data/apiCalls/errors";
+import { toast } from "sonner";
 
 type AuthPageProps = { mode: "register" | "login" };
 
@@ -30,31 +34,40 @@ const roleOptions: { value: StudentRole; label: string; detail: string }[] = [
 export function AuthPage({ mode }: AuthPageProps) {
   const isRegister = mode === "register";
   const dispatch = useAppDispatch();
-  const activeAccount = useAppSelector((state) => state.auth.account);
   const navigate = useNavigate();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [department, setDepartment] = useState("");
+  const [password, setPassword] = useState("");
   const [role, setRole] = useState<StudentRole>("buyer");
   const [sellerSetupStep, setSellerSetupStep] = useState(false);
   const [feedback, setFeedback] = useState("");
 
-  const completeRegistration = (sellerProfile?: SellerProfile) => {
-    const normalizedEmail = email.trim().toLowerCase();
-    const emailPrefix = normalizedEmail.split("@")[0] ?? "student";
-    const account = {
-      id: `${emailPrefix.replace(/[^a-z0-9-]/g, "-")}-${Date.now().toString(36)}`,
-      fullName: fullName.trim(),
-      email: normalizedEmail,
-      department: department.trim(),
-      role,
-      ...(sellerProfile ? { sellerProfile } : {}),
-    };
-    dispatch(setAccount(account));
-    void navigate(`/profile/${account.id}`);
+  const completeRegistration = async (sellerProfile?: SellerProfile) => {
+    try {
+      const response = await registerAccount({
+        fullName: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        department: department.trim(),
+        password,
+        role,
+        ...(sellerProfile ? { sellerProfile } : {}),
+      });
+
+      const user = response.data.user;
+      const account = mapApiUser(user);
+
+      setToken(response.data.token);
+      dispatch(setAccount(account));
+      toast.success("Account created successfully.");
+      navigate(`/profile/${account.id}`);
+    } catch (error) {
+      const message = showApiError(error, "Could not create your account.");
+      setFeedback(message);
+    }
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const normalizedEmail = email.trim().toLowerCase();
 
@@ -69,25 +82,38 @@ export function AuthPage({ mode }: AuthPageProps) {
         return;
       }
 
+      if (password.length < 8) {
+        setFeedback("Use a password with at least 8 characters.");
+        return;
+      }
+
       if (role === "seller") {
         setSellerSetupStep(true);
         return;
       }
 
-      completeRegistration();
+      await completeRegistration();
       return;
     }
 
-    const savedAccount = activeAccount ?? readStoredAccount();
-    if (!savedAccount || savedAccount.email.toLowerCase() !== normalizedEmail) {
-      setFeedback(
-        "No profile for this email is saved in this browser yet. Create your profile first.",
-      );
+    if (password.length < 1) {
+      setFeedback("Enter your password.");
       return;
     }
 
-    dispatch(setAccount(savedAccount));
-    void navigate(`/profile/${savedAccount.id}`);
+    try {
+      const response = await login({ email: normalizedEmail, password });
+      const user = response.data.user;
+      const account = mapApiUser(user);
+
+      setToken(response.data.token);
+      dispatch(setAccount(account));
+      toast.success("Welcome back.");
+      navigate(`/profile/${account.id}`);
+    } catch (error) {
+      const message = showApiError(error, "Could not log you in.");
+      setFeedback(message);
+    }
   };
 
   return (
@@ -221,6 +247,19 @@ export function AuthPage({ mode }: AuthPageProps) {
                   <small id="email-hint">Use an OAU-issued address ending in oauife.edu.ng.</small>
                 </label>
 
+                <label className="auth-field">
+                  <span>Password</span>
+                  <input
+                    type="password"
+                    autoComplete={isRegister ? "new-password" : "current-password"}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder={isRegister ? "At least 8 characters" : "Your password"}
+                    minLength={isRegister ? 8 : undefined}
+                    required
+                  />
+                </label>
+
                 {isRegister && (
                   <fieldset className="role-fieldset">
                     <legend>How will you use GigDex?</legend>
@@ -271,8 +310,8 @@ export function AuthPage({ mode }: AuthPageProps) {
                 <BadgeCheck size={17} aria-hidden="true" />
                 <p>
                   {isRegister
-                    ? "This preview checks your email domain only. Student identity verification is not connected."
-                    : "This is a local preview. Live authentication and email verification are not connected."}
+                    ? "Account details are secured by the GigDex API. Use an OAU-issued student email."
+                    : "Sign in with your GigDex account."}
                 </p>
               </div>
             </>

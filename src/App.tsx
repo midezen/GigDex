@@ -20,6 +20,10 @@ import TrustAndSafety from "./pages/TrustAndSafety";
 import { setAccount } from "./lib/auth-slice";
 import { hydrateMarketplace } from "./lib/marketplace-slice";
 import { makeStore, readStoredAccount, readStoredMarketplace } from "./lib/store";
+import { Toaster } from "./components/ui/sonner";
+import { getToken } from "./data/axiosInstance";
+import { getMyProfile } from "./data/apiCalls/profile";
+import { mapApiUser } from "./data/apiCalls/auth";
 
 const store = makeStore();
 
@@ -28,12 +32,19 @@ function AppContent() {
     const account = readStoredAccount();
     if (account) store.dispatch(setAccount(account));
 
+    if (getToken()) {
+      void getMyProfile()
+        .then((response) => store.dispatch(setAccount(mapApiUser(response.data.user))))
+        .catch(() => {});
+    }
+
     const marketplace = readStoredMarketplace();
     if (marketplace) store.dispatch(hydrateMarketplace(marketplace));
   }, []);
 
   return (
     <BrowserRouter>
+      <Toaster richColors position="top-right" />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/ai-assistant" element={<AIAssistant />} />
