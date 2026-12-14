@@ -3,6 +3,8 @@ import { ImagePlus, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { compressImageUpload } from "@/lib/image-upload";
 import type { StudentAccount } from "@/lib/auth-slice";
+import { uploadAvatar } from "@/data/apiCalls/profile";
+import { toast } from "sonner";
 
 type ProfileDetailsEditorProps = {
   account: StudentAccount;
@@ -14,12 +16,14 @@ export function ProfileDetailsEditor({ account, onSave, onCancel }: ProfileDetai
   const [fullName, setFullName] = useState(account.fullName);
   const [department, setDepartment] = useState(account.department);
   const [avatarDataUrl, setAvatarDataUrl] = useState(account.avatarDataUrl ?? "");
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [feedback, setFeedback] = useState("");
 
   const handleImage = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
     try {
+      setAvatarFile(file);
       setAvatarDataUrl(await compressImageUpload(file, 560));
       setFeedback("");
     } catch (error) {
@@ -27,7 +31,7 @@ export function ProfileDetailsEditor({ account, onSave, onCancel }: ProfileDetai
     }
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (fullName.trim().length < 2 || !department.trim()) {
       setFeedback("Add your name and department before saving.");
@@ -38,6 +42,19 @@ export function ProfileDetailsEditor({ account, onSave, onCancel }: ProfileDetai
       department: department.trim(),
       ...(avatarDataUrl ? { avatarDataUrl } : {}),
     });
+    if (avatarFile) {
+      try {
+        const response = await uploadAvatar(avatarFile);
+        toast.success("Avatar uploaded.");
+        onSave({
+          fullName: fullName.trim(),
+          department: department.trim(),
+          avatarDataUrl: response.data.avatar.url,
+        });
+      } catch (error) {
+        setFeedback(error instanceof Error ? error.message : "Could not upload avatar.");
+      }
+    }
   };
 
   return (
@@ -85,7 +102,7 @@ export function ProfileDetailsEditor({ account, onSave, onCancel }: ProfileDetai
           <label className="auth-field">
             <span>OAU student email</span>
             <input value={account.email} readOnly aria-readonly="true" />
-            <small>Email is fixed for this local preview account.</small>
+            <small>Email is fixed for this GigDex account.</small>
           </label>
         </div>
       </div>

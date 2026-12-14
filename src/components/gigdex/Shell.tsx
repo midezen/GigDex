@@ -198,7 +198,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
       </header>
       <div className="demo-banner">
         <ShieldCheck size={14} aria-hidden="true" />
-        Demo marketplace · Sample profiles and listings · Verification and payments are not active
+        GigDex student marketplace · Community verification and payments are managed separately
       </div>
       <main>{children}</main>
       <footer className="site-footer">
@@ -226,8 +226,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
             </nav>
           </div>
           <div className="footer-note">
-            Prototype preview · Demo profiles, payments, and AI search are not connected to live
-            services.
+            GigDex marketplace · Listings and accounts are provided through the live API.
           </div>
         </div>
       </footer>

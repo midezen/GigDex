@@ -1,14 +1,72 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, BadgeCheck, ShieldCheck, Sparkles, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProductCard, ServiceCard } from "@/components/gigdex/Cards";
 import { SiteShell } from "@/components/gigdex/Shell";
-import { formatNaira, media, products, services } from "@/lib/gigdex-data";
+import { formatNaira, media } from "@/lib/gigdex-data";
+import { listProducts, getProduct } from "@/data/apiCalls/products";
+import { listServices, getService } from "@/data/apiCalls/services";
+import type { Product, Service } from "@/lib/gigdex-data";
+
+function normalizeProduct(item: Record<string, any>): Product {
+  return {
+    id: item._id ?? item.id,
+    title: item.title,
+    price: item.price,
+    category: item.category,
+    condition: item.condition,
+    sellerId: item.owner?._id ?? item.owner?.id ?? "",
+    seller: item.owner?.fullName ?? "Student seller",
+    avatar: item.owner?.avatar?.url ?? "",
+    department: item.owner?.department ?? "",
+    location: item.location,
+    rating: 0,
+    posted: "",
+    image: item.image?.url ?? "",
+    description: item.description,
+    verified: false,
+  };
+}
+
+function normalizeService(item: Record<string, any>): Service {
+  return {
+    id: item._id ?? item.id,
+    title: item.title,
+    category: item.category,
+    price: item.price,
+    providerId: item.owner?._id ?? item.owner?.id ?? "",
+    provider: item.owner?.fullName ?? "Student provider",
+    avatar: item.owner?.avatar?.url ?? "",
+    department: item.owner?.department ?? "",
+    rating: 0,
+    reviews: 0,
+    jobs: 0,
+    delivery: item.delivery ?? "To be agreed",
+    description: item.description,
+    image: item.image?.url ?? "",
+    verified: false,
+  };
+}
 
 export function HomePage() {
   const [query, setQuery] = useState("");
   const [searched, setSearched] = useState(false);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [services, setServices] = useState<Service[]>([]);
+
+  useEffect(() => {
+    void Promise.all([listProducts({ limit: 4 }), listServices({ limit: 4 })])
+      .then(([productResponse, serviceResponse]) => {
+        setProducts(productResponse.data.products.map(normalizeProduct));
+        setServices(serviceResponse.data.services.map(normalizeService));
+      })
+      .catch(() => {
+        setProducts([]);
+        setServices([]);
+      });
+  }, []);
+
   const results = [...products, ...services].filter((listing) =>
     `${listing.title} ${listing.category} ${"seller" in listing ? listing.seller : listing.provider}`
       .toLowerCase()
@@ -134,7 +192,7 @@ export function HomePage() {
         <div className="section-heading">
           <div>
             <h2>Services students recommend</h2>
-            <p>Realistic sample profiles and offers for this prototype.</p>
+            <p>Discover current student providers and their offers.</p>
           </div>
           <Link className="text-link" to="/services">
             Browse services <ArrowRight size={15} aria-hidden="true" />
@@ -233,6 +291,24 @@ export function HomePage() {
 
 export function BrowsePage({ kind }: { kind: "product" | "service" }) {
   const [query, setQuery] = useState("");
+  const [products, setProducts] = useState<Product[]>([]);
+  const [services, setServices] = useState<Service[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setLoading(true);
+    const request =
+      kind === "product"
+        ? listProducts({ search: query || undefined, limit: 50 })
+        : listServices({ search: query || undefined, limit: 50 });
+
+    void request
+      .then((response) => {
+        if (kind === "product") setProducts(response.data.products.map(normalizeProduct));
+        else setServices(response.data.services.map(normalizeService));
+      })
+      .finally(() => setLoading(false));
+  }, [kind, query]);
   const title = kind === "product" ? "The student marketplace" : "Services by Great Ife students";
   const subtitle =
     kind === "product"
@@ -290,7 +366,9 @@ export function BrowsePage({ kind }: { kind: "product" | "service" }) {
           </button>
         </div>
         <p className="results-caption">
-          {kind === "product" ? products.length : services.length} sample listings · demo data only
+          {loading
+            ? "Loading listings..."
+            : `${kind === "product" ? products.length : services.length} listings`}
         </p>
         <div className="listing-grid">
           {kind === "product"
@@ -312,11 +390,38 @@ export function BrowsePage({ kind }: { kind: "product" | "service" }) {
 
 export function ListingDetailPage({ kind, id }: { kind: "product" | "service"; id: string }) {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const product = products.find((item) => item.id === id) ?? products[0];
-  const service = services.find((item) => item.id === id) ?? services[0];
+  const [product, setProduct] = useState<Product | null>(null);
+  const [service, setService] = useState<Service | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setLoading(true);
+    const request = kind === "product" ? getProduct(id) : getService(id);
+    void request
+      .then((response) => {
+        if (kind === "product") setProduct(normalizeProduct(response.data.product));
+        else setService(normalizeService(response.data.service));
+      })
+      .finally(() => setLoading(false));
+  }, [kind, id]);
+
   const listing = kind === "product" ? product : service;
-  const seller = kind === "product" ? product.seller : service.provider;
-  const avatar = kind === "product" ? product.avatar : service.avatar;
+  if (loading)
+    return (
+      <SiteShell>
+        <div className="page-width page-section">Loading listing...</div>
+      </SiteShell>
+    );
+  if (!listing)
+    return (
+      <SiteShell>
+        <div className="page-width page-section">
+          <h1>Listing not found</h1>
+        </div>
+      </SiteShell>
+    );
+  const seller = kind === "product" ? product?.seller : service?.provider;
+  const avatar = kind === "product" ? product?.avatar : service?.avatar;
   const price = listing.price;
 
   return (
@@ -327,18 +432,18 @@ export function ListingDetailPage({ kind, id }: { kind: "product" | "service"; i
             {kind === "product" ? "Marketplace listing" : "Service details"}
           </span>
           <h1>{listing.title}</h1>
-          <p>Sample listing · Demo profiles and transactions are illustrative.</p>
+          <p>Live listing · Contact the seller before arranging an exchange.</p>
         </header>
         <div className="detail-grid">
           <div>
             <img
               className="detail-image"
-              src={kind === "product" ? product.image : service.image}
+              src={kind === "product" ? product?.image : service?.image}
               alt={listing.title}
             />
             <div className="detail-meta">
-              <span>{kind === "product" ? product.category : service.category}</span>
-              <span>{kind === "product" ? product.location : service.delivery}</span>
+              <span>{kind === "product" ? product?.category : service?.category}</span>
+              <span>{kind === "product" ? product?.location : service?.delivery}</span>
             </div>
             <p className="detail-description">{listing.description}</p>
             <div className="detail-copy-block">
@@ -351,7 +456,7 @@ export function ListingDetailPage({ kind, id }: { kind: "product" | "service"; i
           </div>
           <aside className="detail-side">
             <span className="eyebrow">
-              {kind === "product" ? product.condition : "Student service"}
+              {kind === "product" ? product?.condition : "Student service"}
             </span>
             <div className="detail-price">
               {kind === "service" ? "From " : ""}
@@ -361,7 +466,7 @@ export function ListingDetailPage({ kind, id }: { kind: "product" | "service"; i
               <img src={avatar} alt="" />
               <span>
                 <strong>{seller}</strong>
-                <small>{kind === "product" ? product.department : service.department}</small>
+                <small>{kind === "product" ? product?.department : service?.department}</small>
               </span>
               <BadgeCheck className="seller-verified" size={16} aria-label="Demo verification" />
             </div>
@@ -374,8 +479,7 @@ export function ListingDetailPage({ kind, id }: { kind: "product" | "service"; i
               </Button>
             </div>
             <div className="demo-note">
-              Messaging and hire requests are saved locally in this preview. Payments are not
-              connected and no payment will be initiated.
+              Messaging and hire requests are sent through GigDex. Payments are not initiated here.
             </div>
             {checkoutOpen && (
               <div className="checkout-preview">
@@ -405,10 +509,10 @@ export function BasicPage({ title, description }: { title: string; description: 
         <h1 className="font-display">{title}</h1>
         <p className="detail-description">{description}</p>
         <div className="detail-copy-block">
-          <h2>Prototype status</h2>
+          <h2>Live marketplace status</h2>
           <p>
-            This screen is a prototype. Accounts, student checks, messaging, AI, payments, and
-            transaction records are not connected to live services.
+            Marketplace accounts and listings are connected to the GigDex API. Payments and AI
+            discovery may use separate integrations.
           </p>
         </div>
         <div className="hero-actions">

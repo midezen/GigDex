@@ -1,24 +1,26 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { ArrowUpRight, ImagePlus, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  deletePortfolioProject,
-  savePortfolioProject,
-  type PortfolioProject,
-} from "@/lib/auth-slice";
+import type { PortfolioProject } from "@/lib/auth-slice";
 import { compressImageUpload } from "@/lib/image-upload";
-import { useAppDispatch } from "@/lib/store";
+import {
+  addPortfolioProject,
+  updatePortfolioProject,
+  deletePortfolioProject,
+} from "@/data/apiCalls/profile";
+import { showApiError } from "@/data/apiCalls/errors";
+import { toast } from "sonner";
 
 type PortfolioManagerProps = { projects: PortfolioProject[] };
 
 export function PortfolioManager({ projects }: PortfolioManagerProps) {
-  const dispatch = useAppDispatch();
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<PortfolioProject | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [tools, setTools] = useState("");
   const [imageDataUrl, setImageDataUrl] = useState("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [feedback, setFeedback] = useState("");
 
   const beginProject = (project?: PortfolioProject) => {
@@ -38,6 +40,7 @@ export function PortfolioManager({ projects }: PortfolioManagerProps) {
     setDescription("");
     setTools("");
     setImageDataUrl("");
+    setImageFile(null);
     setFeedback("");
   };
 
@@ -45,6 +48,7 @@ export function PortfolioManager({ projects }: PortfolioManagerProps) {
     const file = event.target.files?.[0];
     if (!file) return;
     try {
+      setImageFile(file);
       setImageDataUrl(await compressImageUpload(file, 1200));
       setFeedback("");
     } catch (error) {
@@ -52,16 +56,15 @@ export function PortfolioManager({ projects }: PortfolioManagerProps) {
     }
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (title.trim().length < 3 || description.trim().length < 25 || !imageDataUrl) {
       setFeedback("Add a project title, a short description, and a project image.");
       return;
     }
 
-    dispatch(
-      savePortfolioProject({
-        id: editing?.id ?? `project-${Date.now().toString(36)}`,
+    try {
+      const projectData = {
         title: title.trim(),
         description: description.trim(),
         tools: tools
@@ -69,10 +72,25 @@ export function PortfolioManager({ projects }: PortfolioManagerProps) {
           .map((tool) => tool.trim())
           .filter(Boolean)
           .slice(0, 8),
-        imageDataUrl,
-      }),
-    );
-    closeEditor();
+      };
+      if (editing) {
+        await updatePortfolioProject(editing.id, {
+          ...projectData,
+          ...(imageFile ? { image: imageFile } : {}),
+        });
+        toast.success("Portfolio project updated.");
+      } else {
+        if (!imageFile) {
+          setFeedback("Choose a project image.");
+          return;
+        }
+        await addPortfolioProject({ image: imageFile, ...projectData });
+        toast.success("Portfolio project added.");
+      }
+      window.location.reload();
+    } catch (error) {
+      setFeedback(showApiError(error, "Could not save portfolio project."));
+    }
   };
 
   return (
@@ -185,7 +203,15 @@ export function PortfolioManager({ projects }: PortfolioManagerProps) {
                       variant="ghost"
                       size="icon"
                       aria-label={`Delete ${project.title}`}
-                      onClick={() => dispatch(deletePortfolioProject(project.id))}
+                      onClick={async () => {
+                        try {
+                          await deletePortfolioProject(project.id);
+                          toast.success("Portfolio project deleted.");
+                          window.location.reload();
+                        } catch (error) {
+                          showApiError(error, "Could not delete project.");
+                        }
+                      }}
                     >
                       <Trash2 aria-hidden="true" />
                     </Button>

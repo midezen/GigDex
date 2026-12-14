@@ -3,7 +3,7 @@ import axios, { type AxiosError } from "axios";
 const TOKEN_KEY = "AUTHTOKEN";
 
 const api = axios.create({
-  baseURL: "http://localhost:8081/api/v1",
+  baseURL: import.meta.env.VITE_API_URL,
   timeout: 15000,
 });
 

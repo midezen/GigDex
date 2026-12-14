@@ -2,8 +2,10 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Check, MessageCircle, Send, UserRoundCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { createServiceContact } from "@/lib/marketplace-slice";
-import { useAppDispatch, useAppSelector } from "@/lib/store";
+import { useAppSelector } from "@/lib/store";
+import { startServiceConversation } from "@/data/apiCalls/conversations";
+import { showApiError } from "@/data/apiCalls/errors";
+import { toast } from "sonner";
 
 type ServiceContactActionsProps = {
   serviceId: string;
@@ -21,7 +23,6 @@ export function ServiceContactActions({
   compact = false,
 }: ServiceContactActionsProps) {
   const account = useAppSelector((state) => state.auth.account);
-  const dispatch = useAppDispatch();
   const [mode, setMode] = useState<"message" | "hire" | null>(null);
   const [message, setMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -36,7 +37,7 @@ export function ServiceContactActions({
     setMessage(nextMode === "hire" ? `I'd like to talk about hiring you for ${serviceTitle}.` : "");
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!account) return;
     if (message.trim().length < 8) {
@@ -44,23 +45,17 @@ export function ServiceContactActions({
       return;
     }
 
-    dispatch(
-      createServiceContact({
-        id: `contact-${Date.now().toString(36)}`,
-        serviceId,
-        serviceTitle,
-        providerId,
-        providerName,
-        requesterId: account.id,
-        requesterName: account.fullName,
-        requesterEmail: account.email,
+    try {
+      await startServiceConversation(serviceId, {
         kind: mode ?? "message",
         message: message.trim(),
-        createdAt: new Date().toISOString(),
-      }),
-    );
-    setSubmitted(true);
-    setFeedback("");
+      });
+      setSubmitted(true);
+      setFeedback("");
+      toast.success(mode === "hire" ? "Hire request sent." : "Message sent.");
+    } catch (error) {
+      setFeedback(showApiError(error, "Could not start this conversation."));
+    }
   };
 
   return (

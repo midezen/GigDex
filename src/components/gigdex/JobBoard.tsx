@@ -1,23 +1,25 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, BriefcaseBusiness, Plus, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteShell } from "@/components/gigdex/Shell";
 import {
-  createJob,
-  createServiceContact,
-  sendProposal,
-  updateJobStatus,
-  updateProposalStatus,
-} from "@/lib/marketplace-slice";
+  createJob as createApiJob,
+  listJobs,
+  getJob,
+  listMyProposals,
+  createProposal,
+  updateProposalStatus as updateApiProposalStatus,
+} from "@/data/apiCalls/jobs";
+import { showApiError } from "@/data/apiCalls/errors";
+import { toast } from "sonner";
 import { formatNaira, serviceCategories } from "@/lib/gigdex-data";
-import { useAppDispatch, useAppSelector } from "@/lib/store";
+import { useAppSelector } from "@/lib/store";
 
 export function JobBoard() {
   const account = useAppSelector((state) => state.auth.account);
-  const jobs = useAppSelector((state) => state.marketplace.jobs);
-  const proposals = useAppSelector((state) => state.marketplace.proposals);
-  const dispatch = useAppDispatch();
+  const [jobs, setJobs] = useState<any[]>([]);
+  const [loadingJobs, setLoadingJobs] = useState(true);
   const [composerOpen, setComposerOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState(serviceCategories[0] ?? "Other services");
@@ -25,7 +27,56 @@ export function JobBoard() {
   const [budget, setBudget] = useState("");
   const [feedback, setFeedback] = useState("");
 
-  const handleCreateJob = (event: FormEvent<HTMLFormElement>) => {
+  useEffect(() => {
+    void (async () => {
+      try {
+        const [jobsResponse, proposalsResponse] = await Promise.all([
+          listJobs({ limit: 50 }),
+          account?.role === "seller"
+            ? listMyProposals()
+            : Promise.resolve({ data: { proposals: [] } }),
+        ]);
+        const baseJobs = jobsResponse.data.jobs.map((job: any) => ({
+          id: job._id,
+          title: job.title,
+          category: job.category,
+          description: job.description,
+          budget: job.budget,
+          buyerId: job.buyer?._id,
+          buyerName: job.buyer?.fullName ?? "Student buyer",
+          createdAt: job.createdAt,
+          status: job.status,
+          proposals: [],
+        }));
+        const mine = proposalsResponse.data.proposals ?? [];
+        const enriched = await Promise.all(
+          baseJobs.map(async (job: any) => {
+            if (account?.id === job.buyerId) {
+              try {
+                const detail = await getJob(job.id);
+                return {
+                  ...job,
+                  proposals: detail.data.proposals ?? [],
+                  status: detail.data.job.status,
+                };
+              } catch {
+                return job;
+              }
+            }
+            const own = mine.find((proposal: any) => proposal.job?._id === job.id);
+            return own ? { ...job, myProposal: own } : job;
+          }),
+        );
+        setJobs(enriched);
+      } catch (error) {
+        showApiError(error, "Could not load jobs.");
+      } finally {
+        setLoadingJobs(false);
+      }
+    })();
+  }, [account?.id, account?.role]);
+
+  const handleCreateJob = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const budgetAmount = Number(budget);
     if (
@@ -37,24 +88,37 @@ export function JobBoard() {
       setFeedback("Add a clear title, enough detail, and a budget above ₦0.");
       return;
     }
-    dispatch(
-      createJob({
-        id: `job-${Date.now().toString(36)}`,
+    try {
+      const response = await createApiJob({
         title: title.trim(),
         category,
         description: description.trim(),
         budget: budgetAmount,
-        buyerId: account.id,
-        buyerName: account.fullName,
-        createdAt: new Date().toISOString(),
-        status: "open",
-      }),
-    );
-    setTitle("");
-    setDescription("");
-    setBudget("");
-    setFeedback("");
-    setComposerOpen(false);
+      });
+      const job = response.data.job;
+      setJobs((current) => [
+        {
+          id: job._id,
+          title: job.title,
+          category: job.category,
+          description: job.description,
+          budget: job.budget,
+          buyerId: account.id,
+          buyerName: account.fullName,
+          createdAt: job.createdAt,
+          status: job.status,
+        },
+        ...current,
+      ]);
+      toast.success("Job posted successfully.");
+      setTitle("");
+      setDescription("");
+      setBudget("");
+      setFeedback("");
+      setComposerOpen(false);
+    } catch (error) {
+      setFeedback(showApiError(error, "Could not post this job."));
+    }
   };
 
   return (
@@ -170,7 +234,11 @@ export function JobBoard() {
             <span className="eyebrow">OPEN CALLS</span>
             <h2>Projects from students</h2>
           </div>
-          <span>{jobs.filter((job) => job.status === "open").length} open</span>
+          <span>
+            {loadingJobs
+              ? "Loading..."
+              : `${jobs.filter((job) => job.status === "open").length} open`}
+          </span>
         </div>
 
         {jobs.length === 0 ? (
@@ -190,8 +258,8 @@ export function JobBoard() {
           <div className="job-list">
             {jobs.map((job) => {
               const isOwner = account?.id === job.buyerId;
-              const jobProposals = proposals.filter((proposal) => proposal.jobId === job.id);
-              const myProposal = jobProposals.find((proposal) => proposal.sellerId === account?.id);
+              const jobProposals = job.proposals ?? [];
+              const myProposal = job.myProposal;
               return (
                 <article key={job.id} className="job-card">
                   <div className="job-card__main">
@@ -219,10 +287,10 @@ export function JobBoard() {
                           {jobProposals.length}{" "}
                           {jobProposals.length === 1 ? "proposal" : "proposals"}
                         </strong>
-                        {jobProposals.map((proposal) => (
-                          <div key={proposal.id} className="job-proposal">
+                        {jobProposals.map((proposal: any) => (
+                          <div key={proposal._id} className="job-proposal">
                             <span>
-                              <b>{proposal.sellerName}</b>
+                              <b>{proposal.seller?.fullName ?? "Student seller"}</b>
                               <small>
                                 {proposal.timeline} · {formatNaira(proposal.amount)}
                               </small>
@@ -232,16 +300,24 @@ export function JobBoard() {
                               <div className="job-proposal__actions">
                                 <Button
                                   size="sm"
-                                  onClick={() => {
-                                    dispatch(
-                                      updateProposalStatus({
-                                        proposalId: proposal.id,
-                                        status: "accepted",
-                                      }),
-                                    );
-                                    dispatch(
-                                      updateJobStatus({ jobId: job.id, status: "in-progress" }),
-                                    );
+                                  onClick={async () => {
+                                    try {
+                                      await updateApiProposalStatus(
+                                        job.id,
+                                        proposal._id,
+                                        "accepted",
+                                      );
+                                      setJobs((current) =>
+                                        current.map((item) =>
+                                          item.id === job.id
+                                            ? { ...item, status: "in-progress" }
+                                            : item,
+                                        ),
+                                      );
+                                      toast.success("Proposal accepted.");
+                                    } catch (error) {
+                                      showApiError(error, "Could not accept this proposal.");
+                                    }
                                   }}
                                 >
                                   Accept
@@ -249,14 +325,32 @@ export function JobBoard() {
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  onClick={() =>
-                                    dispatch(
-                                      updateProposalStatus({
-                                        proposalId: proposal.id,
-                                        status: "declined",
-                                      }),
-                                    )
-                                  }
+                                  onClick={async () => {
+                                    try {
+                                      await updateApiProposalStatus(
+                                        job.id,
+                                        proposal._id,
+                                        "declined",
+                                      );
+                                      setJobs((current) =>
+                                        current.map((item) =>
+                                          item.id === job.id
+                                            ? {
+                                                ...item,
+                                                proposals: item.proposals.map((entry: any) =>
+                                                  entry._id === proposal._id
+                                                    ? { ...entry, status: "declined" }
+                                                    : entry,
+                                                ),
+                                              }
+                                            : item,
+                                        ),
+                                      );
+                                      toast.success("Proposal declined.");
+                                    } catch (error) {
+                                      showApiError(error, "Could not decline this proposal.");
+                                    }
+                                  }}
                                 >
                                   Decline
                                 </Button>
@@ -272,27 +366,19 @@ export function JobBoard() {
                         <JobProposalForm
                           jobId={job.id}
                           budget={job.budget}
-                          sellerId={account.id}
-                          sellerName={account.fullName}
-                          onSubmit={(proposal) => {
-                            dispatch(sendProposal(proposal));
-                            dispatch(
-                              createServiceContact({
-                                id: `proposal-thread-${proposal.id}`,
-                                serviceId: job.id,
-                                serviceTitle: job.title,
-                                providerId: job.buyerId,
-                                providerName: job.buyerName,
-                                requesterId: proposal.sellerId,
-                                requesterName: proposal.sellerName,
-                                requesterEmail: account.email,
-                                kind: "proposal",
-                                message: proposal.pitch,
-                                createdAt: proposal.createdAt,
-                                jobId: job.id,
-                                proposalAmount: proposal.amount,
-                                proposalTimeline: proposal.timeline,
-                              }),
+                          onSubmit={async (proposal) => {
+                            await createProposal(job.id, {
+                              amount: proposal.amount,
+                              timeline: proposal.timeline,
+                              pitch: proposal.pitch,
+                            });
+                            toast.success("Proposal submitted.");
+                            setJobs((current) =>
+                              current.map((item) =>
+                                item.id === job.id
+                                  ? { ...item, myProposal: { status: "pending" } }
+                                  : item,
+                              ),
                             );
                           }}
                         />
@@ -310,27 +396,12 @@ export function JobBoard() {
 }
 
 function JobProposalForm({
-  jobId,
   budget,
-  sellerId,
-  sellerName,
   onSubmit,
 }: {
   jobId: string;
   budget: number;
-  sellerId: string;
-  sellerName: string;
-  onSubmit: (proposal: {
-    id: string;
-    jobId: string;
-    sellerId: string;
-    sellerName: string;
-    amount: number;
-    timeline: string;
-    pitch: string;
-    status: "pending";
-    createdAt: string;
-  }) => void;
+  onSubmit: (proposal: { amount: number; timeline: string; pitch: string }) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(String(budget));
@@ -338,23 +409,22 @@ function JobProposalForm({
   const [pitch, setPitch] = useState("");
   const [feedback, setFeedback] = useState("");
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (Number(amount) <= 0 || !timeline.trim() || pitch.trim().length < 20) {
       setFeedback("Add your rate, a realistic timeline, and a short introduction.");
       return;
     }
-    onSubmit({
-      id: `proposal-${Date.now().toString(36)}`,
-      jobId,
-      sellerId,
-      sellerName,
-      amount: Number(amount),
-      timeline: timeline.trim(),
-      pitch: pitch.trim(),
-      status: "pending",
-      createdAt: new Date().toISOString(),
-    });
+    try {
+      await onSubmit({
+        amount: Number(amount),
+        timeline: timeline.trim(),
+        pitch: pitch.trim(),
+      });
+    } catch (error) {
+      setFeedback(showApiError(error, "Could not submit this proposal."));
+      return;
+    }
     setOpen(false);
   };
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowRight,
@@ -16,22 +16,53 @@ import { ProfileDetailsEditor } from "@/components/gigdex/ProfileDetailsEditor";
 import { SellerOnboarding } from "@/components/gigdex/SellerOnboarding";
 import { ServiceContactActions } from "@/components/gigdex/ServiceContactActions";
 import { setAvailability, setRole, setSellerProfile, updateAccount } from "@/lib/auth-slice";
-import { formatNaira, services } from "@/lib/gigdex-data";
+import { formatNaira } from "@/lib/gigdex-data";
+import { getPublicProfile, updateMyProfile, updateRole, updateAvailability, updateSellerProfile } from "@/data/apiCalls/profile";
+import { listMyProposals } from "@/data/apiCalls/jobs";
+import { showApiError } from "@/data/apiCalls/errors";
+import { toast } from "sonner";
 import { useAppDispatch, useAppSelector } from "@/lib/store";
 
 function ProfilePage() {
   const { id } = useParams();
   const account = useAppSelector((state) => state.auth.account);
-  const jobs = useAppSelector((state) => state.marketplace.jobs);
-  const proposals = useAppSelector((state) => state.marketplace.proposals);
+  const [publicProfile, setPublicProfile] = useState<any>(null);
+  const [pendingJobs, setPendingJobs] = useState<any[]>([]);
+  const [sellerProposals, setSellerProposals] = useState<any[]>([]);
   const dispatch = useAppDispatch();
   const [sellerSetupOpen, setSellerSetupOpen] = useState(false);
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
-  const publicService = services.find((service) => service.providerId === id);
-  const publicPendingProposals = proposals.filter(
-    (proposal) =>
-      proposal.sellerId === id && (proposal.status === "pending" || proposal.status === "accepted"),
-  );
+  useEffect(() => {
+    if (!id || account?.id === id) return;
+    void getPublicProfile(id)
+      .then((response) => {
+        setPublicProfile(response.data.user);
+        setPendingJobs(response.data.pendingJobs ?? []);
+      })
+      .catch((error) => showApiError(error, "Could not load this profile."));
+  }, [id, account?.id]);
+
+  useEffect(() => {
+    if (account?.role !== "seller") return;
+    void listMyProposals()
+      .then((response) => setSellerProposals(response.data.proposals ?? []))
+      .catch((error) => showApiError(error, "Could not load proposals."));
+  }, [account?.role, account?.id]);
+
+  const publicService = publicProfile?.sellerProfile?.kind === "service"
+    ? {
+        id: publicProfile.id,
+        title: publicProfile.sellerProfile.title,
+        description: publicProfile.sellerProfile.description,
+        category: publicProfile.sellerProfile.category,
+        price: publicProfile.sellerProfile.startingPrice,
+        providerId: publicProfile.id,
+        provider: publicProfile.fullName,
+        avatar: publicProfile.avatar?.url ?? "",
+        department: publicProfile.department,
+      }
+    : null;
+  const publicPendingProposals = pendingJobs;
 
   if (!account || account.id !== id) {
     if (publicService) {
@@ -92,21 +123,17 @@ function ProfilePage() {
                   </div>
                 </header>
                 <div className="seller-pending-jobs__list">
-                  {publicPendingProposals.map((proposal) => {
-                    const job = jobs.find((item) => item.id === proposal.jobId);
-                    if (!job) return null;
-                    return (
-                      <article key={proposal.id} className="seller-pending-job">
-                        <div>
-                          <h3>{job.title}</h3>
-                          <p>{job.category}</p>
-                        </div>
-                        <span className={`job-status is-${proposal.status}`}>
-                          {proposal.status === "accepted" ? "In progress" : "Awaiting buyer"}
-                        </span>
-                      </article>
-                    );
-                  })}
+                  {publicPendingProposals.map((job: any) => (
+                    <article key={job.id} className="seller-pending-job">
+                      <div>
+                        <h3>{job.title}</h3>
+                        <p>{job.category}</p>
+                      </div>
+                      <span className={`job-status is-${job.status}`}>
+                        {job.status === "in-progress" ? "In progress" : "Awaiting buyer"}
+                      </span>
+                    </article>
+                  ))}
                 </div>
               </section>
             )}
@@ -146,11 +173,6 @@ function ProfilePage() {
   const isAvailable = account.isAvailable ?? true;
   const showSellerSetup = sellerSetupOpen || (isSeller && !account.sellerProfile);
   const isServiceSeller = account.sellerProfile?.kind === "service";
-  const sellerProposals = proposals.filter(
-    (proposal) =>
-      proposal.sellerId === account.id &&
-      (proposal.status === "pending" || proposal.status === "accepted"),
-  );
 
   if (showSellerSetup) {
     return (
@@ -162,10 +184,20 @@ function ProfilePage() {
               setSellerSetupOpen(false);
               if (isSeller) dispatch(setRole("buyer"));
             }}
-            onComplete={(sellerProfile) => {
-              dispatch(setSellerProfile(sellerProfile));
-              dispatch(setRole("seller"));
-              setSellerSetupOpen(false);
+            onComplete={async (sellerProfile) => {
+              try {
+                if (account.sellerProfile) {
+                  await updateSellerProfile(sellerProfile);
+                } else {
+                  await updateRole({ role: "seller", sellerProfile });
+                }
+                dispatch(setSellerProfile(sellerProfile));
+                dispatch(setRole("seller"));
+                setSellerSetupOpen(false);
+                toast.success("Seller profile saved.");
+              } catch (error) {
+                showApiError(error, "Could not save seller profile.");
+              }
             }}
           />
         </main>
@@ -233,9 +265,13 @@ function ProfilePage() {
                 type="button"
                 aria-pressed={!isSeller}
                 className={!isSeller ? "is-active" : ""}
-                onClick={() => {
-                  setSellerSetupOpen(false);
-                  dispatch(setRole("buyer"));
+                onClick={async () => {
+                  try {
+                    await updateRole({ role: "buyer" });
+                    setSellerSetupOpen(false);
+                    dispatch(setRole("buyer"));
+                    toast.success("Switched to buyer mode.");
+                  } catch (error) { showApiError(error, "Could not switch role."); }
                 }}
               >
                 <ShoppingBag size={15} aria-hidden="true" /> Buyer
@@ -244,9 +280,14 @@ function ProfilePage() {
                 type="button"
                 aria-pressed={isSeller}
                 className={isSeller ? "is-active" : ""}
-                onClick={() => {
-                  if (account.sellerProfile) dispatch(setRole("seller"));
-                  else setSellerSetupOpen(true);
+                onClick={async () => {
+                  if (account.sellerProfile) {
+                    try {
+                      await updateRole({ role: "seller", sellerProfile: account.sellerProfile });
+                      dispatch(setRole("seller"));
+                      toast.success("Switched to seller mode.");
+                    } catch (error) { showApiError(error, "Could not switch role."); }
+                  } else setSellerSetupOpen(true);
                 }}
               >
                 <Store size={15} aria-hidden="true" /> Seller
@@ -258,7 +299,13 @@ function ProfilePage() {
               type="button"
               className={`seller-status-toggle${isAvailable ? " is-available" : " is-unavailable"}`}
               aria-pressed={isAvailable}
-              onClick={() => dispatch(setAvailability(!isAvailable))}
+              onClick={async () => {
+                try {
+                  await updateAvailability(!isAvailable);
+                  dispatch(setAvailability(!isAvailable));
+                  toast.success(!isAvailable ? "Seller is now active." : "Seller is now unavailable.");
+                } catch (error) { showApiError(error, "Could not update availability."); }
+              }}
             >
               <i /> {isAvailable ? "Active" : "Not active"}
             </button>
@@ -269,9 +316,13 @@ function ProfilePage() {
           <ProfileDetailsEditor
             account={account}
             onCancel={() => setProfileEditorOpen(false)}
-            onSave={(details) => {
-              dispatch(updateAccount(details));
-              setProfileEditorOpen(false);
+            onSave={async (details) => {
+              try {
+                await updateMyProfile({ fullName: details.fullName, department: details.department });
+                dispatch(updateAccount(details));
+                setProfileEditorOpen(false);
+                toast.success("Profile updated.");
+              } catch (error) { showApiError(error, "Could not update profile."); }
             }}
           />
         )}
@@ -377,23 +428,19 @@ function ProfilePage() {
             </header>
             {sellerProposals.length ? (
               <div className="seller-pending-jobs__list">
-                {sellerProposals.map((proposal) => {
-                  const job = jobs.find((item) => item.id === proposal.jobId);
-                  if (!job) return null;
-                  return (
-                    <article key={proposal.id} className="seller-pending-job">
+                {sellerProposals
+                  .filter((proposal: any) => proposal.status === "pending" || proposal.status === "accepted")
+                  .map((proposal: any) => (
+                    <article key={proposal._id} className="seller-pending-job">
                       <div>
-                        <h3>{job.title}</h3>
-                        <p>
-                          {job.buyerName} · Your proposal {formatNaira(proposal.amount)}
-                        </p>
+                        <h3>{proposal.job?.title ?? "GigDex project"}</h3>
+                        <p>Your proposal {formatNaira(proposal.amount)}</p>
                       </div>
                       <span className={`job-status is-${proposal.status}`}>
                         {proposal.status === "accepted" ? "In progress" : "Awaiting buyer"}
                       </span>
                     </article>
-                  );
-                })}
+                  ))}
               </div>
             ) : (
               <p className="seller-pending-jobs__empty">
@@ -404,8 +451,7 @@ function ProfilePage() {
         )}
 
         <p className="profile-preview-note">
-          Your profile is stored in this browser preview. Email-domain matching does not verify
-          student identity.
+          Your profile is stored with GigDex and synchronized with the API.
         </p>
       </main>
     </SiteShell>
