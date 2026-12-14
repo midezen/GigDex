@@ -365,6 +365,10 @@
     gap: 10px;
     margin-top: 24px;
   }
+  .hero-actions a.border {
+    color: var(--foreground);
+    border-color: color-mix(in oklab, var(--foreground) 25%, transparent);
+  }
   .hero-search {
     display: flex;
     align-items: center;
