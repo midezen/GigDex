@@ -17,7 +17,13 @@ import { SellerOnboarding } from "@/components/gigdex/SellerOnboarding";
 import { ServiceContactActions } from "@/components/gigdex/ServiceContactActions";
 import { setAvailability, setRole, setSellerProfile, updateAccount } from "@/lib/auth-slice";
 import { formatNaira } from "@/lib/gigdex-data";
-import { getPublicProfile, updateMyProfile, updateRole, updateAvailability, updateSellerProfile } from "@/data/apiCalls/profile";
+import {
+  getPublicProfile,
+  updateMyProfile,
+  updateRole,
+  updateAvailability,
+  updateSellerProfile,
+} from "@/data/apiCalls/profile";
 import { listMyProposals } from "@/data/apiCalls/jobs";
 import { showApiError } from "@/data/apiCalls/errors";
 import { toast } from "sonner";
@@ -49,19 +55,20 @@ function ProfilePage() {
       .catch((error) => showApiError(error, "Could not load proposals."));
   }, [account?.role, account?.id]);
 
-  const publicService = publicProfile?.sellerProfile?.kind === "service"
-    ? {
-        id: publicProfile.id,
-        title: publicProfile.sellerProfile.title,
-        description: publicProfile.sellerProfile.description,
-        category: publicProfile.sellerProfile.category,
-        price: publicProfile.sellerProfile.startingPrice,
-        providerId: publicProfile.id,
-        provider: publicProfile.fullName,
-        avatar: publicProfile.avatar?.url ?? "",
-        department: publicProfile.department,
-      }
-    : null;
+  const publicService =
+    publicProfile?.sellerProfile?.kind === "service"
+      ? {
+          id: publicProfile.id,
+          title: publicProfile.sellerProfile.title,
+          description: publicProfile.sellerProfile.description,
+          category: publicProfile.sellerProfile.category,
+          price: publicProfile.sellerProfile.startingPrice,
+          providerId: publicProfile.id,
+          provider: publicProfile.fullName,
+          avatar: publicProfile.avatar?.url ?? "",
+          department: publicProfile.department,
+        }
+      : null;
   const publicPendingProposals = pendingJobs;
 
   if (!account || account.id !== id) {
@@ -271,7 +278,9 @@ function ProfilePage() {
                     setSellerSetupOpen(false);
                     dispatch(setRole("buyer"));
                     toast.success("Switched to buyer mode.");
-                  } catch (error) { showApiError(error, "Could not switch role."); }
+                  } catch (error) {
+                    showApiError(error, "Could not switch role.");
+                  }
                 }}
               >
                 <ShoppingBag size={15} aria-hidden="true" /> Buyer
@@ -286,7 +295,9 @@ function ProfilePage() {
                       await updateRole({ role: "seller", sellerProfile: account.sellerProfile });
                       dispatch(setRole("seller"));
                       toast.success("Switched to seller mode.");
-                    } catch (error) { showApiError(error, "Could not switch role."); }
+                    } catch (error) {
+                      showApiError(error, "Could not switch role.");
+                    }
                   } else setSellerSetupOpen(true);
                 }}
               >
@@ -303,8 +314,12 @@ function ProfilePage() {
                 try {
                   await updateAvailability(!isAvailable);
                   dispatch(setAvailability(!isAvailable));
-                  toast.success(!isAvailable ? "Seller is now active." : "Seller is now unavailable.");
-                } catch (error) { showApiError(error, "Could not update availability."); }
+                  toast.success(
+                    !isAvailable ? "Seller is now active." : "Seller is now unavailable.",
+                  );
+                } catch (error) {
+                  showApiError(error, "Could not update availability.");
+                }
               }}
             >
               <i /> {isAvailable ? "Active" : "Not active"}
@@ -318,11 +333,16 @@ function ProfilePage() {
             onCancel={() => setProfileEditorOpen(false)}
             onSave={async (details) => {
               try {
-                await updateMyProfile({ fullName: details.fullName, department: details.department });
+                await updateMyProfile({
+                  fullName: details.fullName,
+                  department: details.department,
+                });
                 dispatch(updateAccount(details));
                 setProfileEditorOpen(false);
                 toast.success("Profile updated.");
-              } catch (error) { showApiError(error, "Could not update profile."); }
+              } catch (error) {
+                showApiError(error, "Could not update profile.");
+              }
             }}
           />
         )}
@@ -429,7 +449,10 @@ function ProfilePage() {
             {sellerProposals.length ? (
               <div className="seller-pending-jobs__list">
                 {sellerProposals
-                  .filter((proposal: any) => proposal.status === "pending" || proposal.status === "accepted")
+                  .filter(
+                    (proposal: any) =>
+                      proposal.status === "pending" || proposal.status === "accepted",
+                  )
                   .map((proposal: any) => (
                     <article key={proposal._id} className="seller-pending-job">
                       <div>
