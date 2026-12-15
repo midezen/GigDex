@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   Bell,
   BriefcaseBusiness,
@@ -40,12 +40,11 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
   const handleLogout = async () => {
     try {
-      await logout();
+      logout();
       toast.success("You have been logged out.");
     } catch (error) {
       showApiError(error, "The local session will be cleared.");
     } finally {
-      clearToken();
       dispatch(clearAccount());
       setMenuOpen(false);
     }

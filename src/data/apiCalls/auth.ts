@@ -1,4 +1,4 @@
-import { api } from "../axiosInstance";
+import { api, clearToken } from "../axiosInstance";
 import type { SellerProfile, StudentAccount, StudentRole } from "@/lib/auth-slice";
 
 type ApiUser = {
@@ -14,7 +14,7 @@ type ApiUser = {
 
 export const register = (data: Record<string, unknown>) => api.post("/auth/register", data);
 export const login = (data: Record<string, unknown>) => api.post("/auth/login", data);
-export const logout = () => api.post("/auth/logout");
+export const logout = () => clearToken();
 
 export const mapApiUser = (user: ApiUser): StudentAccount => ({
   id: user.id,
