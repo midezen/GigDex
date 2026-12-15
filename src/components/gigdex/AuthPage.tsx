@@ -45,7 +45,7 @@ export function AuthPage({ mode }: AuthPageProps) {
 
   const completeRegistration = async (sellerProfile?: SellerProfile) => {
     try {
-      const response = await registerAccount({
+      await registerAccount({
         fullName: fullName.trim(),
         email: email.trim().toLowerCase(),
         department: department.trim(),
@@ -54,13 +54,8 @@ export function AuthPage({ mode }: AuthPageProps) {
         ...(sellerProfile ? { sellerProfile } : {}),
       });
 
-      const user = response.data.user;
-      const account = mapApiUser(user);
-
-      setToken(response.data.token);
-      dispatch(setAccount(account));
-      toast.success("Account created successfully.");
-      navigate(`/profile/${account.id}`);
+      toast.success("Account created. Log in to continue.");
+      navigate("/login");
     } catch (error) {
       const message = showApiError(error, "Could not create your account.");
       setFeedback(message);
