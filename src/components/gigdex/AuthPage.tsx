@@ -23,6 +23,7 @@ import { login, mapApiUser, register as registerAccount } from "@/data/apiCalls/
 import { setToken } from "@/data/axiosInstance";
 import { showApiError } from "@/data/apiCalls/errors";
 import { toast } from "sonner";
+import { getMyProfile } from "@/data/apiCalls/profile";
 
 type AuthPageProps = { mode: "register" | "login" };
 
@@ -98,12 +99,12 @@ export function AuthPage({ mode }: AuthPageProps) {
 
     try {
       const response = await login({ email: normalizedEmail, password });
-      const user = response.data.user;
-      const account = mapApiUser(user);
-
       setToken(response.data.token);
+      const profileResponse = await getMyProfile();
+      const account = mapApiUser(profileResponse.data.user);
       dispatch(setAccount(account));
       toast.success("Welcome back.");
+
       navigate(`/profile/${account.id}`);
     } catch (error) {
       const message = showApiError(error, "Could not log you in.");

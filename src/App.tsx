@@ -42,6 +42,20 @@ function AppContent() {
     if (marketplace) store.dispatch(hydrateMarketplace(marketplace));
   }, []);
 
+  useEffect(() => {
+    const account = readStoredAccount();
+    if (account) store.dispatch(setAccount(account));
+
+    if (getToken()) {
+      void getMyProfile()
+        .then((response) => store.dispatch(setAccount(mapApiUser(response.data.user))))
+        .catch(() => {});
+    }
+
+    const marketplace = readStoredMarketplace();
+    if (marketplace) store.dispatch(hydrateMarketplace(marketplace));
+  }, []);
+
   return (
     <BrowserRouter>
       <Toaster richColors position="top-right" />

@@ -38,6 +38,7 @@ function ProfilePage() {
   const dispatch = useAppDispatch();
   const [sellerSetupOpen, setSellerSetupOpen] = useState(false);
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
+
   useEffect(() => {
     if (!id || account?.id === id) return;
     void getPublicProfile(id)
@@ -232,7 +233,7 @@ function ProfilePage() {
               {account.avatarDataUrl ? (
                 <img src={account.avatarDataUrl} alt="" />
               ) : (
-                account.fullName
+                (account.fullName || "GigDex student")
                   .split(/\s+/)
                   .slice(0, 2)
                   .map((part) => part[0])
