@@ -12,8 +12,7 @@ type ApiUser = {
   isAvailable?: boolean;
 };
 
-export const register = (data: Record<string, unknown>) =>
-  api.post("/auth/register", data, { withCredentials: true });
+export const register = (data: Record<string, unknown>) => api.post("/auth/register", data);
 export const login = (data: Record<string, unknown>) => api.post("/auth/login", data);
 export const logout = () => api.post("/auth/logout");
 
