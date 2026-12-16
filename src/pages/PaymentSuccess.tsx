@@ -21,11 +21,14 @@ type VerificationState = "loading" | "successful" | "pending" | "failed" | "miss
 export default function PaymentSuccess() {
   const [searchParams] = useSearchParams();
   const account = useAppSelector((state) => state.auth.account);
-  const reference =
+  const rawReference =
     searchParams.get("reference") ??
     searchParams.get("transactionReference") ??
     searchParams.get("trxref") ??
+    searchParams.get("paymentReference") ??
+    searchParams.get("ref") ??
     "";
+  const reference = rawReference.split("?")[0].trim();
 
   const [state, setState] = useState<VerificationState>(reference ? "loading" : "missing");
   const [payment, setPayment] = useState<any>(null);
