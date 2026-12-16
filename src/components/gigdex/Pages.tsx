@@ -50,8 +50,8 @@ function normalizeService(item: Record<string, any>): Service {
 }
 
 export function HomePage() {
-  const [query, setQuery] = useState("");
-  const [searched, setSearched] = useState(false);
+  // const [query, setQuery] = useState("");
+  // const [searched, setSearched] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [services, setServices] = useState<Service[]>([]);
 
@@ -67,11 +67,11 @@ export function HomePage() {
       });
   }, []);
 
-  const results = [...products, ...services].filter((listing) =>
-    `${listing.title} ${listing.category} ${"seller" in listing ? listing.seller : listing.provider}`
-      .toLowerCase()
-      .includes(query.trim().toLowerCase()),
-  );
+  // const results = [...products, ...services].filter((listing) =>
+  //   `${listing.title} ${listing.category} ${"seller" in listing ? listing.seller : listing.provider}`
+  //     .toLowerCase()
+  //     .includes(query.trim().toLowerCase()),
+  // );
 
   return (
     <SiteShell>
@@ -100,6 +100,7 @@ export function HomePage() {
               <Link to="/register">Start selling</Link>
             </Button>
           </div>
+          {/* AI search bar (commented out until AI feature is ready)
           <form
             className="hero-search"
             onSubmit={(event) => {
@@ -144,6 +145,7 @@ export function HomePage() {
               )}
             </div>
           )}
+          */}
           <div className="hero-meta">
             <span>
               <ShieldCheck size={15} aria-hidden="true" /> Student-first community

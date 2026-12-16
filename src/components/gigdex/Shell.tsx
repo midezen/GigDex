@@ -1,14 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
-  Bell,
   BriefcaseBusiness,
   LayoutDashboard,
   LogOut,
   Menu,
   MessageCircle,
   Plus,
-  Search,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
@@ -78,28 +76,6 @@ export function SiteShell({ children }: { children: ReactNode }) {
               asChild
               variant="ghost"
               size="icon"
-              className="header-icon header-search-link"
-              aria-label="Explore listings"
-            >
-              <Link to="/marketplace">
-                <Search aria-hidden="true" />
-              </Link>
-            </Button>
-            <Button
-              asChild
-              variant="ghost"
-              size="icon"
-              className="header-icon"
-              aria-label="Notifications"
-            >
-              <Link to="/notifications">
-                <Bell aria-hidden="true" />
-              </Link>
-            </Button>
-            <Button
-              asChild
-              variant="ghost"
-              size="icon"
               className="header-icon"
               aria-label="Messages"
             >
@@ -112,17 +88,27 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="header-logout-link"
+                className="header-logout-link max-[1024px]:hidden"
                 onClick={handleLogout}
               >
                 <LogOut aria-hidden="true" /> Log out
               </Button>
             ) : (
-              <Button asChild variant="ghost" size="sm" className="header-login-link">
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className="header-login-link max-[1024px]:hidden"
+              >
                 <Link to="/login">Log in</Link>
               </Button>
             )}
-            <Button asChild variant="outline" size="sm" className="post-listing-link">
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="post-listing-link max-[1024px]:hidden"
+            >
               {account ? (
                 <Link to={`/profile/${profileId}`}>
                   <Plus aria-hidden="true" /> My profile
@@ -145,7 +131,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
             <Button
               variant="ghost"
               size="icon"
-              className="mobile-menu-trigger hidden max-[760px]:inline-flex"
+              className="mobile-menu-trigger hidden max-[1024px]:inline-flex"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((open) => !open)}
