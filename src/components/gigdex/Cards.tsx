@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { BadgeCheck, Heart, MapPin, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ServiceContactActions } from "@/components/gigdex/ServiceContactActions";
+import { UserAvatar } from "@/components/gigdex/UserAvatar";
 import { formatNaira, type Product, type Service } from "@/lib/gigdex-data";
 
 const conditionClass = (condition: Product["condition"]) =>
@@ -41,7 +42,7 @@ export function ProductCard({ product }: { product: Product }) {
           </span>
         </div>
         <div className="seller-line">
-          <img src={product.avatar} alt="" loading="lazy" />
+          <UserAvatar src={product.avatar} name={product.seller} />
           <span>
             <strong>{product.seller}</strong>
             <small>{product.department}</small>
@@ -60,7 +61,7 @@ export function ServiceCard({ service }: { service: Service }) {
     <article className="service-card">
       <div className="service-card__media">
         <Link to={`/profile/${service.providerId}`} className="service-card__provider">
-          <img src={service.avatar} alt="" className="provider-avatar" loading="lazy" />
+          <UserAvatar src={service.avatar} name={service.provider} className="provider-avatar" />
           <span>
             <span className="seller-line__name">
               <strong>{service.provider}</strong>

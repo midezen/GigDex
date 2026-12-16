@@ -250,6 +250,32 @@
     border-radius: 50%;
     border: 1px solid var(--border);
   }
+  .user-avatar-fallback {
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    border-radius: 50%;
+    background: #27604d;
+    color: #fff;
+    font: 700 11px/1 var(--font-display);
+    letter-spacing: 0.4px;
+    user-select: none;
+  }
+  .user-avatar-fallback.header-avatar {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+    font-size: 12px;
+  }
+  .public-seller-head .user-avatar-fallback {
+    width: 64px;
+    height: 64px;
+    flex-basis: 64px;
+    font-size: 20px;
+    border: 3px solid #e6eee7;
+  }
   .mobile-menu-trigger,
   .mobile-nav {
     display: none;
@@ -1299,7 +1325,16 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
-  @media (max-width: 1024px) {
+  @media (max-width: 1120px) {
+    .header-inner {
+      gap: 16px;
+    }
+    .desktop-nav {
+      gap: 14px;
+      margin-left: 4px;
+    }
+  }
+  @media (max-width: 900px) {
     .header-inner {
       width: min(100% - 28px, 1180px);
       height: 64px;

@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { media } from "@/lib/gigdex-data";
+import { UserAvatar } from "@/components/gigdex/UserAvatar";
 import { clearAccount } from "@/lib/auth-slice";
 import { useAppDispatch, useAppSelector } from "@/lib/store";
 import { logout } from "@/data/apiCalls/auth";
@@ -89,7 +89,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="header-logout-link max-[1024px]:hidden"
+                className="header-logout-link max-[900px]:hidden"
                 onClick={handleLogout}
               >
                 <LogOut aria-hidden="true" /> Log out
@@ -99,7 +99,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 asChild
                 variant="ghost"
                 size="sm"
-                className="header-login-link max-[1024px]:hidden"
+                className="header-login-link max-[900px]:hidden"
               >
                 <Link to="/login">Log in</Link>
               </Button>
@@ -108,7 +108,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
               asChild
               variant="outline"
               size="sm"
-              className="post-listing-link max-[1024px]:hidden"
+              className="post-listing-link max-[900px]:hidden"
             >
               {account ? (
                 <Link to={`/profile/${profileId}`}>
@@ -120,19 +120,17 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 </Link>
               )}
             </Button>
-            {account ? (
-              <Link to={`/profile/${profileId}`} aria-label="Open profile">
-                <img src={account.avatarDataUrl ?? media.ife} alt="" className="header-avatar" />
-              </Link>
-            ) : (
-              <Link to={`/profile/${profileId}`} aria-label="Open profile">
-                <img src={media.ife} alt="" className="header-avatar" />
-              </Link>
-            )}
+            <Link to={`/profile/${profileId}`} aria-label="Open profile">
+              <UserAvatar
+                src={account?.avatarDataUrl}
+                name={account?.fullName ?? "GigDex"}
+                className="header-avatar"
+              />
+            </Link>
             <Button
               variant="ghost"
               size="icon"
-              className="mobile-menu-trigger hidden max-[1024px]:inline-flex"
+              className="mobile-menu-trigger hidden max-[900px]:inline-flex"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((open) => !open)}

@@ -4,7 +4,8 @@ import { ArrowRight, BadgeCheck, ShieldCheck, Sparkles, Star } from "lucide-reac
 import { Button } from "@/components/ui/button";
 import { ProductCard, ServiceCard } from "@/components/gigdex/Cards";
 import { SiteShell } from "@/components/gigdex/Shell";
-import { formatNaira, media } from "@/lib/gigdex-data";
+import { UserAvatar } from "@/components/gigdex/UserAvatar";
+import { formatNaira, media, products as demoProducts } from "@/lib/gigdex-data";
 import { useAppSelector } from "@/lib/store";
 import { listProducts, getProduct } from "@/data/apiCalls/products";
 import { listServices, getService } from "@/data/apiCalls/services";
@@ -59,11 +60,12 @@ export function HomePage() {
   useEffect(() => {
     void Promise.all([listProducts({ limit: 4 }), listServices({ limit: 4 })])
       .then(([productResponse, serviceResponse]) => {
-        setProducts(productResponse.data.products.map(normalizeProduct));
+        const apiProducts = productResponse.data.products.map(normalizeProduct);
+        setProducts(apiProducts.length > 0 ? apiProducts : demoProducts.slice(0, 4));
         setServices(serviceResponse.data.services.map(normalizeService));
       })
       .catch(() => {
-        setProducts([]);
+        setProducts(demoProducts.slice(0, 4));
         setServices([]);
       });
   }, []);
@@ -308,8 +310,10 @@ export function BrowsePage({ kind }: { kind: "product" | "service" }) {
 
     void request
       .then((response) => {
-        if (kind === "product") setProducts(response.data.products.map(normalizeProduct));
-        else {
+        if (kind === "product") {
+          const apiProducts = response.data.products.map(normalizeProduct);
+          setProducts(apiProducts.length > 0 ? apiProducts : demoProducts);
+        } else {
           const allServices = response.data.services.map(normalizeService);
           setServices(
             account?.id
@@ -317,6 +321,10 @@ export function BrowsePage({ kind }: { kind: "product" | "service" }) {
               : allServices,
           );
         }
+      })
+      .catch(() => {
+        if (kind === "product") setProducts(demoProducts);
+        else setServices([]);
       })
       .finally(() => setLoading(false));
   }, [kind, query, account?.id]);
@@ -406,12 +414,27 @@ export function ListingDetailPage({ kind, id }: { kind: "product" | "service"; i
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (kind === "product") {
+      const demoMatch = demoProducts.find((item) => item.id === id);
+      if (demoMatch) {
+        setProduct(demoMatch);
+        setLoading(false);
+        return;
+      }
+    }
     setLoading(true);
     const request = kind === "product" ? getProduct(id) : getService(id);
     void request
       .then((response) => {
         if (kind === "product") setProduct(normalizeProduct(response.data.product));
         else setService(normalizeService(response.data.service));
+      })
+      .catch(() => {
+        if (kind === "product") {
+          setProduct(demoProducts.find((item) => item.id === id) ?? null);
+        } else {
+          setService(null);
+        }
       })
       .finally(() => setLoading(false));
   }, [kind, id]);
@@ -474,7 +497,7 @@ export function ListingDetailPage({ kind, id }: { kind: "product" | "service"; i
               {formatNaira(price)}
             </div>
             <div className="seller-line">
-              <img src={avatar} alt="" />
+              <UserAvatar src={avatar} name={seller} />
               <span>
                 <strong>{seller}</strong>
                 <small>{kind === "product" ? product?.department : service?.department}</small>

@@ -19,6 +19,7 @@ import { PortfolioManager } from "@/components/gigdex/PortfolioManager";
 import { ProfileDetailsEditor } from "@/components/gigdex/ProfileDetailsEditor";
 import { SellerOnboarding } from "@/components/gigdex/SellerOnboarding";
 import { ServiceContactActions } from "@/components/gigdex/ServiceContactActions";
+import { UserAvatar } from "@/components/gigdex/UserAvatar";
 import { setAvailability, setRole, setSellerProfile, updateAccount } from "@/lib/auth-slice";
 import { formatNaira } from "@/lib/gigdex-data";
 import {
@@ -123,7 +124,7 @@ function ProfilePage() {
         <SiteShell>
           <main className="page-width profile-page">
             <header className="public-seller-head">
-              <img src={publicService.avatar} alt="" />
+              <UserAvatar src={publicService.avatar} name={publicService.provider} />
               <div>
                 <span className="profile-role-badge is-seller">
                   <Store size={13} aria-hidden="true" /> Student seller
