@@ -37,24 +37,22 @@ export function ProfileDetailsEditor({ account, onSave, onCancel }: ProfileDetai
       setFeedback("Add your name and department before saving.");
       return;
     }
-    onSave({
-      fullName: fullName.trim(),
-      department: department.trim(),
-      ...(avatarDataUrl ? { avatarDataUrl } : {}),
-    });
+    let nextAvatarUrl = avatarDataUrl;
     if (avatarFile) {
       try {
         const response = await uploadAvatar(avatarFile);
+        nextAvatarUrl = response.data.avatar.url;
         toast.success("Avatar uploaded.");
-        onSave({
-          fullName: fullName.trim(),
-          department: department.trim(),
-          avatarDataUrl: response.data.avatar.url,
-        });
       } catch (error) {
         setFeedback(error instanceof Error ? error.message : "Could not upload avatar.");
+        return;
       }
     }
+    onSave({
+      fullName: fullName.trim(),
+      department: department.trim(),
+      ...(nextAvatarUrl ? { avatarDataUrl: nextAvatarUrl } : {}),
+    });
   };
 
   return (

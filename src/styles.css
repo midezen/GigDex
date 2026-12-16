@@ -3666,4 +3666,264 @@
       margin-left: 0;
     }
   }
+
+  .profile-finance-strip {
+    margin-top: 15px;
+  }
+  .profile-finance-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+  }
+  .profile-finance-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 22px;
+    background: linear-gradient(135deg, #f8fbf8 0%, #ffffff 100%);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  .profile-finance-card__icon {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    place-items: center;
+    color: #215b47;
+    background: #e6f0e8;
+    border-radius: 6px;
+  }
+  .profile-finance-card__icon.is-pending {
+    color: #8c6227;
+    background: #f5efe0;
+  }
+  .buyer-jobs-proposals {
+    display: grid;
+    gap: 14px;
+  }
+  .buyer-job-panel {
+    padding: 18px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    display: grid;
+    gap: 12px;
+  }
+  .buyer-job-panel__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .buyer-job-panel__head h3 {
+    margin: 0 0 4px;
+    font: 600 16px/1.25 var(--font-display);
+  }
+  .buyer-job-panel__head p {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 11px;
+  }
+  .buyer-job-panel__status,
+  .seller-pending-job__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .profile-finance-card__body {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 3px;
+  }
+  .profile-finance-card__body strong {
+    font: 700 24px/1.15 var(--font-display);
+    color: var(--foreground);
+  }
+  .profile-finance-card__body p {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 11px;
+  }
+  .profile-finance-card__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #215b47;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .job-board__list-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .job-filter-tabs {
+    display: inline-flex;
+    gap: 3px;
+    padding: 3px;
+    background: #f0f3ef;
+    border: 1px solid #e0e6e1;
+    border-radius: 5px;
+  }
+  .job-filter-tabs button {
+    min-height: 30px;
+    padding: 5px 11px;
+    color: #5b6d63;
+    background: transparent;
+    border: 0;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .job-filter-tabs button.is-active {
+    color: #fff;
+    background: #215b47;
+  }
+  .job-proposal__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .job-proposal__head > span {
+    display: grid;
+    gap: 3px;
+  }
+  .proposal-status-badge {
+    padding: 3px 7px;
+    border-radius: 4px;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: capitalize;
+    background: #eef2ee;
+    color: #526359;
+  }
+  .proposal-status-badge.is-accepted {
+    background: #e3f2e8;
+    color: #1f5d3f;
+  }
+  .proposal-status-badge.is-declined {
+    background: #f8eaea;
+    color: #8f3535;
+  }
+  .job-proposal__payment {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .proposal-paid-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    border-radius: 4px;
+    background: #e3f2e8;
+    color: #1f5d3f;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .payment-status-page {
+    display: grid;
+    place-items: center;
+    padding-block: 56px 84px;
+  }
+  .payment-status-card {
+    width: min(100%, 540px);
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 12px;
+    padding: 34px 28px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .payment-status-icon {
+    display: grid;
+    width: 58px;
+    height: 58px;
+    place-items: center;
+    border-radius: 50%;
+    margin-bottom: 4px;
+  }
+  .payment-status-icon.is-success {
+    background: #e3f2e8;
+    color: #1f5d3f;
+  }
+  .payment-status-icon.is-pending {
+    background: #f5efe0;
+    color: #8c6227;
+  }
+  .payment-status-icon.is-failed {
+    background: #f8eaea;
+    color: #8f3535;
+  }
+  .payment-status-card h1 {
+    margin: 0;
+    font: 600 24px/1.2 var(--font-display);
+  }
+  .payment-status-card > p {
+    margin: 0;
+    max-width: 420px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .payment-receipt {
+    width: 100%;
+    margin: 8px 0 4px;
+    padding: 14px 16px;
+    background: #f7f9f7;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    display: grid;
+    gap: 10px;
+    text-align: left;
+  }
+  .payment-receipt > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 11px;
+  }
+  .payment-receipt dt {
+    color: var(--muted-foreground);
+  }
+  .payment-receipt dd {
+    margin: 0;
+    font-weight: 700;
+    color: var(--foreground);
+    overflow-wrap: anywhere;
+  }
+  .payment-status-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  @media (max-width: 640px) {
+    .profile-finance-grid {
+      grid-template-columns: 1fr;
+    }
+    .buyer-job-panel__head {
+      flex-direction: column;
+    }
+    .profile-finance-card {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .payment-status-card {
+      padding: 24px 18px;
+    }
+  }
 }

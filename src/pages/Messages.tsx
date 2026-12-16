@@ -1,11 +1,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, CreditCard, MessageCircle, Send } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, CreditCard, Loader2, MessageCircle, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteShell } from "@/components/gigdex/Shell";
 import { useAppSelector } from "@/lib/store";
 import { listConversations, sendMessage } from "@/data/apiCalls/conversations";
+import { markJobDone } from "@/data/apiCalls/jobs";
+import { createJobPaymentCheckout } from "@/data/apiCalls/payments";
 import { showApiError } from "@/data/apiCalls/errors";
+import { toast } from "sonner";
 
 function MessagesPage() {
   const account = useAppSelector((state) => state.auth.account);
@@ -131,11 +134,37 @@ function ConversationCard({
   const [reply, setReply] = useState("");
   const [feedback, setFeedback] = useState("");
   const [conversation, setConversation] = useState(contact);
+  const [paymentBusy, setPaymentBusy] = useState(false);
+  const [completionBusy, setCompletionBusy] = useState(false);
   const other = conversation.participants?.find(
     (participant: any) => participant._id !== accountId,
   );
   const otherName = other?.fullName ?? "GigDex student";
   const title = conversation.service?.title ?? conversation.job?.title ?? "GigDex conversation";
+
+  const job = conversation.job;
+  const proposal = conversation.proposal;
+  const payment = conversation.payment;
+  const isBuyer = job && String(job.buyer?._id ?? job.buyer) === accountId;
+  const isSeller = proposal && String(proposal.seller?._id ?? proposal.seller) === accountId;
+  const isAcceptedProposal =
+    proposal?.status === "accepted" &&
+    job &&
+    String(job.assignedProposal ?? "") === String(proposal._id ?? "");
+  const isPaid = payment?.status === "successful";
+  const canPayWithNovac = Boolean(
+    isBuyer && isAcceptedProposal && !isPaid && ["open", "in-progress"].includes(job?.status),
+  );
+  const canMarkDone = Boolean(
+    isPaid &&
+      job?.status === "in-progress" &&
+      ((isBuyer && !job?.buyerMarkedDone) || (isSeller && !job?.sellerMarkedDone)),
+  );
+  const waitingOnOther = Boolean(
+    isPaid &&
+      job?.status === "in-progress" &&
+      ((isBuyer && job?.buyerMarkedDone) || (isSeller && job?.sellerMarkedDone)),
+  );
 
   const handleReply = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -176,19 +205,90 @@ function ConversationCard({
                 ? "Proposal"
                 : "Message"}
           </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="conversation-payment-button"
-            disabled
-            title="Novac payments are not connected yet"
-          >
-            <CreditCard aria-hidden="true" /> Make payment
-          </Button>
+          {isPaid ? (
+            <span className="proposal-paid-badge">
+              <CheckCircle2 size={14} aria-hidden="true" />
+              {job?.status === "complete" ? "Completed & Paid" : "Paid"}
+            </span>
+          ) : canPayWithNovac ? (
+            <Button
+              type="button"
+              size="sm"
+              className="conversation-payment-button"
+              disabled={paymentBusy}
+              onClick={async () => {
+                setPaymentBusy(true);
+                try {
+                  const res = await createJobPaymentCheckout(job._id, proposal._id);
+                  const url = res.data.paymentRedirectUrl;
+                  if (!url) throw new Error("Novac checkout URL was not returned.");
+                  window.location.assign(url);
+                } catch (error) {
+                  showApiError(error, "Could not start Novac checkout.");
+                  setPaymentBusy(false);
+                }
+              }}
+            >
+              {paymentBusy ? (
+                <Loader2 className="animate-spin" aria-hidden="true" />
+              ) : (
+                <CreditCard aria-hidden="true" />
+              )}
+              Pay with Novac
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="conversation-payment-button"
+              disabled
+              title={
+                proposal
+                  ? "Hire the seller from the proposal first to pay with Novac"
+                  : "Payments are available on hired job proposals"
+              }
+            >
+              <CreditCard aria-hidden="true" /> Make payment
+            </Button>
+          )}
+          {canMarkDone && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={completionBusy}
+              onClick={async () => {
+                setCompletionBusy(true);
+                try {
+                  const res = await markJobDone(job._id);
+                  setConversation((current: any) => ({
+                    ...current,
+                    job: { ...current.job, ...res.data.job },
+                  }));
+                  toast.success(
+                    res.data.released
+                      ? "Job completed! Payment released to seller's Total Received."
+                      : "Marked as done. Waiting on the other party to confirm.",
+                  );
+                } catch (error) {
+                  showApiError(error, "Could not mark job as done.");
+                } finally {
+                  setCompletionBusy(false);
+                }
+              }}
+            >
+              <CheckCircle2 aria-hidden="true" /> Mark as done
+            </Button>
+          )}
+          {waitingOnOther && (
+            <span className="proposal-status-badge is-accepted">
+              Waiting on {isBuyer ? "seller" : "buyer"}
+            </span>
+          )}
         </div>
       </header>
-      {conversation.kind === "proposal" && (
+      {(conversation.kind === "proposal" || conversation.kind === "hire") && conversation.proposal && (
         <div className="conversation-proposal-summary">
           <div>
             <span>PROPOSED AMOUNT</span>

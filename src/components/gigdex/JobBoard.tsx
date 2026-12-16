@@ -1,14 +1,24 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, BriefcaseBusiness, Plus, Send } from "lucide-react";
+import {
+  ArrowRight,
+  BriefcaseBusiness,
+  CheckCircle2,
+  Loader2,
+  MessageCircle,
+  Plus,
+  Send,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteShell } from "@/components/gigdex/Shell";
 import {
   createJob as createApiJob,
   listJobs,
+  listMyJobs,
   getJob,
   listMyProposals,
   createProposal,
+  markJobDone,
   updateProposalStatus as updateApiProposalStatus,
 } from "@/data/apiCalls/jobs";
 import { showApiError } from "@/data/apiCalls/errors";
@@ -26,32 +36,58 @@ export function JobBoard() {
   const [description, setDescription] = useState("");
   const [budget, setBudget] = useState("");
   const [feedback, setFeedback] = useState("");
+  const [filterMode, setFilterMode] = useState<"all" | "mine">("all");
+  const [busyProposalId, setBusyProposalId] = useState<string | null>(null);
 
   useEffect(() => {
     void (async () => {
       try {
-        const [jobsResponse, proposalsResponse] = await Promise.all([
+        const [jobsResponse, myJobsResponse, proposalsResponse] = await Promise.all([
           listJobs({ limit: 50 }),
+          account ? listMyJobs() : Promise.resolve({ data: { jobs: [], proposals: [] } }),
           account?.role === "seller"
             ? listMyProposals()
             : Promise.resolve({ data: { proposals: [] } }),
         ]);
-        const baseJobs = jobsResponse.data.jobs.map((job: any) => ({
+
+        const myJobsList = myJobsResponse.data.jobs ?? [];
+        const myProposalsList = myJobsResponse.data.proposals ?? [];
+        const myProposalsByJob = new Map<string, any[]>();
+        for (const proposal of myProposalsList) {
+          const jobId = String(proposal.job);
+          const list = myProposalsByJob.get(jobId) ?? [];
+          list.push(proposal);
+          myProposalsByJob.set(jobId, list);
+        }
+
+        const normalizeJob = (job: any) => ({
           id: job._id,
           title: job.title,
           category: job.category,
           description: job.description,
           budget: job.budget,
-          buyerId: job.buyer?._id,
-          buyerName: job.buyer?.fullName ?? "Student buyer",
+          buyerId: job.buyer?._id ?? (typeof job.buyer === "string" ? job.buyer : account?.id),
+          buyerName: job.buyer?.fullName ?? account?.fullName ?? "Student buyer",
           createdAt: job.createdAt,
           status: job.status,
-          proposals: [],
-        }));
+          assignedProposal: job.assignedProposal ?? null,
+          proposals: myProposalsByJob.get(String(job._id)) ?? [],
+        });
+
+        const mergedMap = new Map<string, any>();
+        for (const job of myJobsList) {
+          mergedMap.set(String(job._id), normalizeJob(job));
+        }
+        for (const job of jobsResponse.data.jobs ?? []) {
+          if (!mergedMap.has(String(job._id))) {
+            mergedMap.set(String(job._id), normalizeJob(job));
+          }
+        }
+
         const mine = proposalsResponse.data.proposals ?? [];
         const enriched = await Promise.all(
-          baseJobs.map(async (job: any) => {
-            if (account?.id === job.buyerId) {
+          Array.from(mergedMap.values()).map(async (job: any) => {
+            if (account?.id === job.buyerId && job.proposals.length === 0) {
               try {
                 const detail = await getJob(job.id);
                 return {
@@ -74,7 +110,12 @@ export function JobBoard() {
         setLoadingJobs(false);
       }
     })();
-  }, [account?.id, account?.role]);
+  }, [account?.id, account?.role, account?.fullName]);
+
+  const displayedJobs =
+    filterMode === "mine" && account
+      ? jobs.filter((job) => job.buyerId === account.id)
+      : jobs;
 
   const handleCreateJob = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -234,14 +275,34 @@ export function JobBoard() {
             <span className="eyebrow">OPEN CALLS</span>
             <h2>Projects from students</h2>
           </div>
-          <span>
-            {loadingJobs
-              ? "Loading..."
-              : `${jobs.filter((job) => job.status === "open").length} open`}
-          </span>
+          <div className="job-board__list-controls">
+            {account && (
+              <div className="job-filter-tabs" role="group" aria-label="Filter jobs">
+                <button
+                  type="button"
+                  className={filterMode === "all" ? "is-active" : ""}
+                  onClick={() => setFilterMode("all")}
+                >
+                  All projects
+                </button>
+                <button
+                  type="button"
+                  className={filterMode === "mine" ? "is-active" : ""}
+                  onClick={() => setFilterMode("mine")}
+                >
+                  My posted jobs ({jobs.filter((job) => job.buyerId === account.id).length})
+                </button>
+              </div>
+            )}
+            <span>
+              {loadingJobs
+                ? "Loading..."
+                : `${displayedJobs.filter((job) => job.status === "open").length} open`}
+            </span>
+          </div>
         </div>
 
-        {jobs.length === 0 ? (
+        {displayedJobs.length === 0 ? (
           <section className="job-empty">
             <span>
               <BriefcaseBusiness size={22} aria-hidden="true" />
@@ -256,7 +317,7 @@ export function JobBoard() {
           </section>
         ) : (
           <div className="job-list">
-            {jobs.map((job) => {
+            {displayedJobs.map((job) => {
               const isOwner = account?.id === job.buyerId;
               const jobProposals = job.proposals ?? [];
               const myProposal = job.myProposal;
@@ -287,77 +348,166 @@ export function JobBoard() {
                           {jobProposals.length}{" "}
                           {jobProposals.length === 1 ? "proposal" : "proposals"}
                         </strong>
-                        {jobProposals.map((proposal: any) => (
-                          <div key={proposal._id} className="job-proposal">
-                            <span>
-                              <b>{proposal.seller?.fullName ?? "Student seller"}</b>
-                              <small>
-                                {proposal.timeline} · {formatNaira(proposal.amount)}
-                              </small>
-                              <small>{proposal.pitch}</small>
-                            </span>
-                            {proposal.status === "pending" && job.status === "open" && (
-                              <div className="job-proposal__actions">
-                                <Button
-                                  size="sm"
-                                  onClick={async () => {
-                                    try {
-                                      await updateApiProposalStatus(
-                                        job.id,
-                                        proposal._id,
-                                        "accepted",
-                                      );
-                                      setJobs((current) =>
-                                        current.map((item) =>
-                                          item.id === job.id
-                                            ? { ...item, status: "in-progress" }
-                                            : item,
-                                        ),
-                                      );
-                                      toast.success("Proposal accepted.");
-                                    } catch (error) {
-                                      showApiError(error, "Could not accept this proposal.");
-                                    }
-                                  }}
-                                >
-                                  Accept
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={async () => {
-                                    try {
-                                      await updateApiProposalStatus(
-                                        job.id,
-                                        proposal._id,
-                                        "declined",
-                                      );
-                                      setJobs((current) =>
-                                        current.map((item) =>
-                                          item.id === job.id
-                                            ? {
-                                                ...item,
-                                                proposals: item.proposals.map((entry: any) =>
-                                                  entry._id === proposal._id
-                                                    ? { ...entry, status: "declined" }
-                                                    : entry,
-                                                ),
-                                              }
-                                            : item,
-                                        ),
-                                      );
-                                      toast.success("Proposal declined.");
-                                    } catch (error) {
-                                      showApiError(error, "Could not decline this proposal.");
-                                    }
-                                  }}
-                                >
-                                  Decline
-                                </Button>
+                        {jobProposals.map((proposal: any) => {
+                          const isBusy = busyProposalId === proposal._id;
+                          const isPaid = proposal.payment?.status === "successful";
+                          return (
+                            <div key={proposal._id} className="job-proposal">
+                              <div className="job-proposal__head">
+                                <span>
+                                  {proposal.seller?._id ? (
+                                    <Link to={`/profile/${proposal.seller._id}`}>
+                                      <b>{proposal.seller.fullName ?? "Student seller"}</b>
+                                    </Link>
+                                  ) : (
+                                    <b>{proposal.seller?.fullName ?? "Student seller"}</b>
+                                  )}
+                                  <small>
+                                    {proposal.timeline} · {formatNaira(proposal.amount)}
+                                  </small>
+                                </span>
+                                <span className={`proposal-status-badge is-${proposal.status}`}>
+                                  {proposal.status}
+                                </span>
                               </div>
-                            )}
-                          </div>
-                        ))}
+                              <small>{proposal.pitch}</small>
+                              {proposal.status === "pending" && job.status === "open" && !job.assignedProposal && (
+                                <div className="job-proposal__actions">
+                                  <Button
+                                    size="sm"
+                                    disabled={isBusy}
+                                    onClick={async () => {
+                                      setBusyProposalId(proposal._id);
+                                      try {
+                                        await updateApiProposalStatus(
+                                          job.id,
+                                          proposal._id,
+                                          "accepted",
+                                        );
+                                        setJobs((current) =>
+                                          current.map((item) =>
+                                            item.id === job.id
+                                              ? {
+                                                  ...item,
+                                                  assignedProposal: proposal._id,
+                                                  proposals: item.proposals.map((entry: any) =>
+                                                    entry._id === proposal._id
+                                                      ? { ...entry, status: "accepted" }
+                                                      : entry.status === "pending"
+                                                        ? { ...entry, status: "declined" }
+                                                        : entry,
+                                                  ),
+                                                }
+                                              : item,
+                                          ),
+                                        );
+                                        toast.success(
+                                          "Seller hired! Open Messages to chat and pay with Novac.",
+                                        );
+                                      } catch (error) {
+                                        showApiError(error, "Could not hire this seller.");
+                                      } finally {
+                                        setBusyProposalId(null);
+                                      }
+                                    }}
+                                  >
+                                    {isBusy ? (
+                                      <Loader2 className="animate-spin" aria-hidden="true" />
+                                    ) : (
+                                      <MessageCircle aria-hidden="true" />
+                                    )}
+                                    Hire & start chat
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={isBusy}
+                                    onClick={async () => {
+                                      setBusyProposalId(proposal._id);
+                                      try {
+                                        await updateApiProposalStatus(
+                                          job.id,
+                                          proposal._id,
+                                          "declined",
+                                        );
+                                        setJobs((current) =>
+                                          current.map((item) =>
+                                            item.id === job.id
+                                              ? {
+                                                  ...item,
+                                                  proposals: item.proposals.map((entry: any) =>
+                                                    entry._id === proposal._id
+                                                      ? { ...entry, status: "declined" }
+                                                      : entry,
+                                                  ),
+                                                }
+                                              : item,
+                                          ),
+                                        );
+                                        toast.success("Proposal declined.");
+                                      } catch (error) {
+                                        showApiError(error, "Could not decline this proposal.");
+                                      } finally {
+                                        setBusyProposalId(null);
+                                      }
+                                    }}
+                                  >
+                                    Decline
+                                  </Button>
+                                </div>
+                              )}
+                              {proposal.status === "accepted" && (
+                                <div className="job-proposal__payment">
+                                  {isPaid ? (
+                                    <>
+                                      <span className="proposal-paid-badge">
+                                        <CheckCircle2 size={14} aria-hidden="true" />
+                                        Paid {formatNaira(proposal.payment.amount)}
+                                      </span>
+                                      {job.status === "in-progress" && (
+                                        <Button
+                                          size="sm"
+                                          variant="outline"
+                                          disabled={isBusy}
+                                          onClick={async () => {
+                                            setBusyProposalId(proposal._id);
+                                            try {
+                                              const res = await markJobDone(job.id);
+                                              setJobs((current) =>
+                                                current.map((item) =>
+                                                  item.id === job.id
+                                                    ? { ...item, status: res.data.job.status }
+                                                    : item,
+                                                ),
+                                              );
+                                              toast.success(
+                                                res.data.released
+                                                  ? "Job completed and payment released to seller."
+                                                  : "Marked as done. Waiting on seller.",
+                                              );
+                                            } catch (error) {
+                                              showApiError(error, "Could not mark job as done.");
+                                            } finally {
+                                              setBusyProposalId(null);
+                                            }
+                                          }}
+                                        >
+                                          Mark as done
+                                        </Button>
+                                      )}
+                                    </>
+                                  ) : (
+                                    <Button asChild size="sm" variant="outline">
+                                      <Link to="/messages">
+                                        <MessageCircle aria-hidden="true" /> Pay in conversation
+                                      </Link>
+                                    </Button>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     ) : account?.role === "seller" && job.status === "open" ? (
                       myProposal ? (

@@ -12,3 +12,4 @@ export const updateProposalStatus = (
   proposalId: string,
   status: "accepted" | "declined",
 ) => api.patch(`/jobs/${jobId}/proposals/${proposalId}`, { status });
+export const markJobDone = (jobId: string) => api.patch(`/jobs/${jobId}/complete`);

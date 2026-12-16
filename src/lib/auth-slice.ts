@@ -7,7 +7,7 @@ export type PortfolioProject = {
   title: string;
   description: string;
   tools: string[];
-  imageDataUrl: string;
+  image: { url: string; publicId: string };
 };
 
 export type SellerProfile =

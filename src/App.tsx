@@ -12,6 +12,7 @@ import Marketplace from "./pages/Marketplace";
 import MarketplaceDetail from "./pages/MarketplaceDetail";
 import Messages from "./pages/Messages";
 import Notifications from "./pages/Notifications";
+import PaymentSuccess from "./pages/PaymentSuccess";
 import Profile from "./pages/Profile";
 import Register from "./pages/Register";
 import ServiceDetail from "./pages/ServiceDetail";
@@ -42,20 +43,6 @@ function AppContent() {
     if (marketplace) store.dispatch(hydrateMarketplace(marketplace));
   }, []);
 
-  useEffect(() => {
-    const account = readStoredAccount();
-    if (account) store.dispatch(setAccount(account));
-
-    if (getToken()) {
-      void getMyProfile()
-        .then((response) => store.dispatch(setAccount(mapApiUser(response.data.user))))
-        .catch(() => {});
-    }
-
-    const marketplace = readStoredMarketplace();
-    if (marketplace) store.dispatch(hydrateMarketplace(marketplace));
-  }, []);
-
   return (
     <BrowserRouter>
       <Toaster richColors position="top-right" />
@@ -70,6 +57,7 @@ function AppContent() {
         <Route path="/marketplace/:id" element={<MarketplaceDetail />} />
         <Route path="/messages" element={<Messages />} />
         <Route path="/notifications" element={<Notifications />} />
+        <Route path="/payment/success" element={<PaymentSuccess />} />
         <Route path="/profile/:id" element={<Profile />} />
         <Route path="/register" element={<Register />} />
         <Route path="/services" element={<Services />} />

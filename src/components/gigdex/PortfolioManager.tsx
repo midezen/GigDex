@@ -184,7 +184,7 @@ export function PortfolioManager({ projects }: PortfolioManagerProps) {
         <div className="portfolio-project-grid">
           {projects.map((project) => (
             <article key={project.id} className="portfolio-project">
-              <img src={project.imageDataUrl} alt={project.title} loading="lazy" />
+              <img src={project.image.url} alt={project.title} loading="lazy" />
               <div className="portfolio-project__body">
                 <div className="portfolio-project__title">
                   <h3>{project.title}</h3>

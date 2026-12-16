@@ -4,10 +4,14 @@ import {
   ArrowRight,
   BadgeCheck,
   BriefcaseBusiness,
+  CheckCircle2,
+  Clock,
   ExternalLink,
+  MessageCircle,
   ShoppingBag,
   Store,
   Pencil,
+  Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteShell } from "@/components/gigdex/Shell";
@@ -24,7 +28,13 @@ import {
   updateAvailability,
   updateSellerProfile,
 } from "@/data/apiCalls/profile";
-import { listMyProposals } from "@/data/apiCalls/jobs";
+import {
+  listMyJobs,
+  listMyProposals,
+  markJobDone,
+  updateProposalStatus,
+} from "@/data/apiCalls/jobs";
+import { getPaymentSummary } from "@/data/apiCalls/payments";
 import { showApiError } from "@/data/apiCalls/errors";
 import { toast } from "sonner";
 import { useAppDispatch, useAppSelector } from "@/lib/store";
@@ -34,7 +44,17 @@ function ProfilePage() {
   const account = useAppSelector((state) => state.auth.account);
   const [publicProfile, setPublicProfile] = useState<any>(null);
   const [pendingJobs, setPendingJobs] = useState<any[]>([]);
+  const [publicTotalReceived, setPublicTotalReceived] = useState<number>(0);
   const [sellerProposals, setSellerProposals] = useState<any[]>([]);
+  const [buyerJobs, setBuyerJobs] = useState<any[]>([]);
+  const [buyerProposals, setBuyerProposals] = useState<any[]>([]);
+  const [busyJobActionId, setBusyJobActionId] = useState<string | null>(null);
+  const [paymentSummary, setPaymentSummary] = useState<{
+    totalSpent: number;
+    pendingPayment: number;
+    totalReceived: number;
+    currency: string;
+  }>({ totalSpent: 0, pendingPayment: 0, totalReceived: 0, currency: "NGN" });
   const dispatch = useAppDispatch();
   const [sellerSetupOpen, setSellerSetupOpen] = useState(false);
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
@@ -45,9 +65,34 @@ function ProfilePage() {
       .then((response) => {
         setPublicProfile(response.data.user);
         setPendingJobs(response.data.pendingJobs ?? []);
+        setPublicTotalReceived(response.data.totalReceived ?? 0);
       })
       .catch((error) => showApiError(error, "Could not load this profile."));
   }, [id, account?.id]);
+
+  useEffect(() => {
+    if (!account?.id) return;
+    void getPaymentSummary()
+      .then((response) => {
+        setPaymentSummary({
+          totalSpent: Number(response.data.totalSpent ?? 0),
+          pendingPayment: Number(response.data.pendingPayment ?? 0),
+          totalReceived: Number(response.data.totalReceived ?? 0),
+          currency: response.data.currency ?? "NGN",
+        });
+      })
+      .catch(() => {});
+  }, [account?.id, account?.role]);
+
+  useEffect(() => {
+    if (!account?.id || account?.role !== "buyer") return;
+    void listMyJobs()
+      .then((response) => {
+        setBuyerJobs(response.data.jobs ?? []);
+        setBuyerProposals(response.data.proposals ?? []);
+      })
+      .catch((error) => showApiError(error, "Could not load your posted jobs."));
+  }, [account?.id, account?.role]);
 
   useEffect(() => {
     if (account?.role !== "seller") return;
@@ -102,7 +147,9 @@ function ProfilePage() {
                     {publicService.category}
                     <strong>From {formatNaira(publicService.price)}</strong>
                   </span>
-                  <span className="profile-mode-panel__state">OAU COMMUNITY</span>
+                  <span className="profile-mode-panel__state">
+                    Earned {formatNaira(publicTotalReceived)}
+                  </span>
                 </div>
               </article>
               <aside className="public-seller-contact">
@@ -348,6 +395,52 @@ function ProfilePage() {
           />
         )}
 
+        <section className="profile-finance-strip" aria-label="Payment totals">
+          {isSeller ? (
+            <div className="profile-finance-grid">
+              <article className="profile-finance-card">
+                <span className="profile-finance-card__icon is-pending">
+                  <Clock size={18} aria-hidden="true" />
+                </span>
+                <div className="profile-finance-card__body">
+                  <span className="eyebrow">PENDING PAYMENT</span>
+                  <strong>{formatNaira(paymentSummary.pendingPayment)}</strong>
+                  <p>
+                    Paid by buyers and held until both you and the buyer mark the job as done.
+                  </p>
+                </div>
+              </article>
+              <article className="profile-finance-card">
+                <span className="profile-finance-card__icon">
+                  <Wallet size={18} aria-hidden="true" />
+                </span>
+                <div className="profile-finance-card__body">
+                  <span className="eyebrow">TOTAL RECEIVED</span>
+                  <strong>{formatNaira(paymentSummary.totalReceived)}</strong>
+                  <p>Released from completed jobs and ready for payout.</p>
+                </div>
+                <Link to="/jobs" className="profile-finance-card__link">
+                  Browse jobs <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              </article>
+            </div>
+          ) : (
+            <article className="profile-finance-card">
+              <span className="profile-finance-card__icon">
+                <Wallet size={18} aria-hidden="true" />
+              </span>
+              <div className="profile-finance-card__body">
+                <span className="eyebrow">BUYER SPENDING</span>
+                <strong>{formatNaira(paymentSummary.totalSpent)}</strong>
+                <p>Total amount spent on hired proposals via Novac.</p>
+              </div>
+              <Link to="/jobs" className="profile-finance-card__link">
+                Manage jobs <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </article>
+          )}
+        </section>
+
         <section className="profile-mode-grid" aria-live="polite">
           <article className="profile-mode-panel">
             <span className="profile-mode-panel__icon">
@@ -435,13 +528,221 @@ function ProfilePage() {
           <PortfolioManager projects={account.sellerProfile.projects ?? []} />
         )}
 
+        {!isSeller && (
+          <section className="seller-pending-jobs">
+            <header className="seller-pending-jobs__head">
+              <div>
+                <span className="eyebrow">YOUR JOB POSTS</span>
+                <h2>Proposals on your jobs</h2>
+                <p>Review pitches from student sellers, start a hiring conversation, and track job completion.</p>
+              </div>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/jobs">Post or browse jobs</Link>
+              </Button>
+            </header>
+            {buyerJobs.length ? (
+              <div className="buyer-jobs-proposals">
+                {buyerJobs.map((job: any) => {
+                  const proposalsForJob = buyerProposals.filter(
+                    (proposal: any) => String(proposal.job) === String(job._id),
+                  );
+                  return (
+                    <article key={job._id} className="buyer-job-panel">
+                      <div className="buyer-job-panel__head">
+                        <div>
+                          <h3>{job.title}</h3>
+                          <p>
+                            {job.category} · Budget {formatNaira(job.budget)} ·{" "}
+                            {proposalsForJob.length}{" "}
+                            {proposalsForJob.length === 1 ? "proposal" : "proposals"}
+                          </p>
+                        </div>
+                        <div className="buyer-job-panel__status">
+                          <span className={`job-status is-${job.status}`}>
+                            {job.status.replace("-", " ")}
+                          </span>
+                          {job.status === "in-progress" &&
+                            (job.buyerMarkedDone ? (
+                              <span className="proposal-status-badge is-accepted">
+                                {job.sellerMarkedDone ? "Done" : "Waiting on seller"}
+                              </span>
+                            ) : (
+                              <Button
+                                size="sm"
+                                disabled={busyJobActionId === job._id}
+                                onClick={async () => {
+                                  setBusyJobActionId(job._id);
+                                  try {
+                                    const res = await markJobDone(job._id);
+                                    setBuyerJobs((current) =>
+                                      current.map((entry) =>
+                                        entry._id === job._id ? res.data.job : entry,
+                                      ),
+                                    );
+                                    toast.success(
+                                      res.data.released
+                                        ? "Job marked complete and payment released to seller."
+                                        : "Marked as done. Waiting on seller confirmation.",
+                                    );
+                                  } catch (error) {
+                                    showApiError(error, "Could not mark job as done.");
+                                  } finally {
+                                    setBusyJobActionId(null);
+                                  }
+                                }}
+                              >
+                                <CheckCircle2 aria-hidden="true" /> Mark as done
+                              </Button>
+                            ))}
+                        </div>
+                      </div>
+                      {proposalsForJob.length > 0 ? (
+                        <div className="job-proposals">
+                          {proposalsForJob.map((proposal: any) => {
+                            const isBusy = busyJobActionId === proposal._id;
+                            const isPaid = proposal.payment?.status === "successful";
+                            return (
+                              <div key={proposal._id} className="job-proposal">
+                                <div className="job-proposal__head">
+                                  <span>
+                                    {proposal.seller?._id ? (
+                                      <Link to={`/profile/${proposal.seller._id}`}>
+                                        <b>{proposal.seller.fullName ?? "Student seller"}</b>
+                                      </Link>
+                                    ) : (
+                                      <b>{proposal.seller?.fullName ?? "Student seller"}</b>
+                                    )}
+                                    <small>
+                                      {proposal.timeline} · {formatNaira(proposal.amount)}
+                                    </small>
+                                  </span>
+                                  <span className={`proposal-status-badge is-${proposal.status}`}>
+                                    {proposal.status}
+                                  </span>
+                                </div>
+                                <small>{proposal.pitch}</small>
+                                {proposal.status === "pending" &&
+                                  job.status === "open" &&
+                                  !job.assignedProposal && (
+                                    <div className="job-proposal__actions">
+                                      <Button
+                                        size="sm"
+                                        disabled={isBusy}
+                                        onClick={async () => {
+                                          setBusyJobActionId(proposal._id);
+                                          try {
+                                            await updateProposalStatus(
+                                              job._id,
+                                              proposal._id,
+                                              "accepted",
+                                            );
+                                            setBuyerJobs((current) =>
+                                              current.map((entry) =>
+                                                entry._id === job._id
+                                                  ? { ...entry, assignedProposal: proposal._id }
+                                                  : entry,
+                                              ),
+                                            );
+                                            setBuyerProposals((current) =>
+                                              current.map((entry) =>
+                                                String(entry.job) === String(job._id)
+                                                  ? entry._id === proposal._id
+                                                    ? { ...entry, status: "accepted" }
+                                                    : entry.status === "pending"
+                                                      ? { ...entry, status: "declined" }
+                                                      : entry
+                                                  : entry,
+                                              ),
+                                            );
+                                            toast.success(
+                                              "Seller hired! Open Messages to chat and pay with Novac.",
+                                            );
+                                          } catch (error) {
+                                            showApiError(error, "Could not hire this seller.");
+                                          } finally {
+                                            setBusyJobActionId(null);
+                                          }
+                                        }}
+                                      >
+                                        <MessageCircle aria-hidden="true" /> Hire & start chat
+                                      </Button>
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        disabled={isBusy}
+                                        onClick={async () => {
+                                          setBusyJobActionId(proposal._id);
+                                          try {
+                                            await updateProposalStatus(
+                                              job._id,
+                                              proposal._id,
+                                              "declined",
+                                            );
+                                            setBuyerProposals((current) =>
+                                              current.map((entry) =>
+                                                entry._id === proposal._id
+                                                  ? { ...entry, status: "declined" }
+                                                  : entry,
+                                              ),
+                                            );
+                                            toast.success("Proposal declined.");
+                                          } catch (error) {
+                                            showApiError(error, "Could not decline this proposal.");
+                                          } finally {
+                                            setBusyJobActionId(null);
+                                          }
+                                        }}
+                                      >
+                                        Decline
+                                      </Button>
+                                    </div>
+                                  )}
+                                {proposal.status === "accepted" && (
+                                  <div className="job-proposal__payment">
+                                    {isPaid ? (
+                                      <span className="proposal-paid-badge">
+                                        <CheckCircle2 size={14} aria-hidden="true" />
+                                        Paid {formatNaira(proposal.payment.amount)}
+                                      </span>
+                                    ) : (
+                                      <Button asChild size="sm" variant="outline">
+                                        <Link to="/messages">
+                                          <MessageCircle aria-hidden="true" /> Open chat to pay with
+                                          Novac
+                                        </Link>
+                                      </Button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <p className="seller-pending-jobs__empty">
+                          No proposals received on this job yet.
+                        </p>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="seller-pending-jobs__empty">
+                You haven&apos;t posted any jobs yet. Post a project to receive proposals from
+                student sellers.
+              </p>
+            )}
+          </section>
+        )}
+
         {isSeller && (
           <section className="seller-pending-jobs">
             <header className="seller-pending-jobs__head">
               <div>
                 <span className="eyebrow">YOUR OPEN CONVERSATIONS</span>
                 <h2>Pending jobs</h2>
-                <p>Proposals you have sent and work a buyer has accepted.</p>
+                <p>Proposals you have sent and paid projects currently underway.</p>
               </div>
               <Button asChild variant="outline" size="sm">
                 <Link to="/jobs">Browse jobs</Link>
@@ -454,17 +755,84 @@ function ProfilePage() {
                     (proposal: any) =>
                       proposal.status === "pending" || proposal.status === "accepted",
                   )
-                  .map((proposal: any) => (
-                    <article key={proposal._id} className="seller-pending-job">
-                      <div>
-                        <h3>{proposal.job?.title ?? "GigDex project"}</h3>
-                        <p>Your proposal {formatNaira(proposal.amount)}</p>
-                      </div>
-                      <span className={`job-status is-${proposal.status}`}>
-                        {proposal.status === "accepted" ? "In progress" : "Awaiting buyer"}
-                      </span>
-                    </article>
-                  ))}
+                  .map((proposal: any) => {
+                    const job = proposal.job;
+                    const isInProgress = job?.status === "in-progress";
+                    const isComplete = job?.status === "complete";
+                    const sellerDone = Boolean(job?.sellerMarkedDone);
+                    return (
+                      <article key={proposal._id} className="seller-pending-job">
+                        <div>
+                          <h3>{job?.title ?? "GigDex project"}</h3>
+                          <p>
+                            Your proposal {formatNaira(proposal.amount)} ·{" "}
+                            {isComplete
+                              ? "Completed & released"
+                              : isInProgress
+                                ? "Paid · In progress"
+                                : proposal.status === "accepted"
+                                  ? "Hired · Awaiting buyer payment in chat"
+                                  : "Awaiting buyer"}
+                          </p>
+                        </div>
+                        <div className="seller-pending-job__actions">
+                          {isInProgress &&
+                            (sellerDone ? (
+                              <span className="job-status is-in-progress">
+                                Waiting on buyer
+                              </span>
+                            ) : (
+                              <Button
+                                size="sm"
+                                disabled={busyJobActionId === job._id}
+                                onClick={async () => {
+                                  setBusyJobActionId(job._id);
+                                  try {
+                                    const res = await markJobDone(job._id);
+                                    setSellerProposals((current) =>
+                                      current.map((entry) =>
+                                        entry._id === proposal._id
+                                          ? { ...entry, job: res.data.job }
+                                          : entry,
+                                      ),
+                                    );
+                                    if (res.data.released) {
+                                      const summaryRes = await getPaymentSummary();
+                                      setPaymentSummary({
+                                        totalSpent: Number(summaryRes.data.totalSpent ?? 0),
+                                        pendingPayment: Number(summaryRes.data.pendingPayment ?? 0),
+                                        totalReceived: Number(summaryRes.data.totalReceived ?? 0),
+                                        currency: summaryRes.data.currency ?? "NGN",
+                                      });
+                                    }
+                                    toast.success(
+                                      res.data.released
+                                        ? "Job completed! Payment moved to Total Received."
+                                        : "Marked as done. Waiting on buyer confirmation.",
+                                    );
+                                  } catch (error) {
+                                    showApiError(error, "Could not mark job as done.");
+                                  } finally {
+                                    setBusyJobActionId(null);
+                                  }
+                                }}
+                              >
+                                <CheckCircle2 aria-hidden="true" /> Mark as done
+                              </Button>
+                            ))}
+                          {!isInProgress && (
+                            <span className={`job-status is-${isComplete ? "complete" : proposal.status}`}>
+                              {isComplete
+                                ? "Done"
+                                : proposal.status === "accepted"
+                                  ? "Hired"
+                                  : "Awaiting buyer"}
+                            </span>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
               </div>
             ) : (
               <p className="seller-pending-jobs__empty">
