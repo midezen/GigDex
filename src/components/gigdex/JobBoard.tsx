@@ -134,7 +134,7 @@ export function JobBoard() {
               Buyers share a project and budget. Sellers send a proposal with their plan and rate.
             </p>
           </div>
-          {account?.role === "buyer" && (
+          {account?.role === "buyer" && !composerOpen && (
             <Button onClick={() => setComposerOpen((open) => !open)}>
               <Plus aria-hidden="true" /> Post a job
             </Button>
@@ -248,7 +248,7 @@ export function JobBoard() {
             </span>
             <h2>Good work starts with a clear brief.</h2>
             <p>Buyer project requests will appear here with scope and budget.</p>
-            {account?.role === "buyer" && (
+            {account?.role === "buyer" && !composerOpen && (
               <Button onClick={() => setComposerOpen(true)}>
                 Post the first job <Plus aria-hidden="true" />
               </Button>

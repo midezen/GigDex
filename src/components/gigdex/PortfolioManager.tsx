@@ -58,8 +58,8 @@ export function PortfolioManager({ projects }: PortfolioManagerProps) {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (title.trim().length < 3 || description.trim().length < 25 || !imageDataUrl) {
-      setFeedback("Add a project title, a short description, and a project image.");
+    if (title.trim().length < 3 || !imageDataUrl) {
+      setFeedback("Add a project title, a more detailed short description, and a project image.");
       return;
     }
 

@@ -37,11 +37,13 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const account = useAppSelector((state) => state.auth.account);
   const dispatch = useAppDispatch();
   const profileId = account?.id ?? "great-ife-student";
+  const navigate = useNavigate();
 
   const handleLogout = async () => {
     try {
       logout();
       toast.success("You have been logged out.");
+      navigate("/login");
     } catch (error) {
       showApiError(error, "The local session will be cleared.");
     } finally {

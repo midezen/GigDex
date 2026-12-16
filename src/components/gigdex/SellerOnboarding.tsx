@@ -51,7 +51,7 @@ export function SellerOnboarding({ initialProfile, onComplete, onBack }: SellerO
 
     if (kind === "service") {
       const price = Number(startingPrice);
-      if (serviceTitle.trim().length < 3 || serviceDescription.trim().length < 30 || price <= 0) {
+      if (serviceTitle.trim().length < 3 || serviceDescription.trim().length < 10 || price <= 0) {
         setFeedback("Add a clear service title, a short introduction, and a starting rate.");
         return;
       }
