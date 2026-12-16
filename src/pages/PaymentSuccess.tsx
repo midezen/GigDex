@@ -31,6 +31,7 @@ export default function PaymentSuccess() {
   const reference = rawReference.split("?")[0].trim();
 
   const [state, setState] = useState<VerificationState>(reference ? "loading" : "missing");
+  const [rechecking, setRechecking] = useState(false);
   const [payment, setPayment] = useState<any>(null);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -195,7 +196,18 @@ export default function PaymentSuccess() {
                 in a moment or return to your jobs.
               </p>
               <div className="payment-status-actions">
-                <Button type="button" onClick={() => void runVerification()}>
+                <Button
+                  type="button"
+                  loading={rechecking}
+                  onClick={async () => {
+                    setRechecking(true);
+                    try {
+                      await runVerification();
+                    } finally {
+                      setRechecking(false);
+                    }
+                  }}
+                >
                   Check status again
                 </Button>
                 <Button asChild variant="outline">
@@ -217,7 +229,19 @@ export default function PaymentSuccess() {
                     Return to jobs <ArrowRight aria-hidden="true" />
                   </Link>
                 </Button>
-                <Button type="button" variant="outline" onClick={() => void runVerification()}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  loading={rechecking}
+                  onClick={async () => {
+                    setRechecking(true);
+                    try {
+                      await runVerification();
+                    } finally {
+                      setRechecking(false);
+                    }
+                  }}
+                >
                   Retry verification
                 </Button>
               </div>

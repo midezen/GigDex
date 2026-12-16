@@ -32,6 +32,7 @@ const links = [
 
 export function SiteShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const account = useAppSelector((state) => state.auth.account);
   const dispatch = useAppDispatch();
   const profileId = account?.id ?? "great-ife-student";

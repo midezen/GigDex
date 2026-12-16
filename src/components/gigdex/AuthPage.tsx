@@ -42,9 +42,11 @@ export function AuthPage({ mode }: AuthPageProps) {
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<StudentRole>("buyer");
   const [sellerSetupStep, setSellerSetupStep] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState("");
 
   const completeRegistration = async (sellerProfile?: SellerProfile) => {
+    setSubmitting(true);
     try {
       await registerAccount({
         fullName: fullName.trim(),
@@ -60,6 +62,8 @@ export function AuthPage({ mode }: AuthPageProps) {
     } catch (error) {
       const message = showApiError(error, "Could not create your account.");
       setFeedback(message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -97,6 +101,7 @@ export function AuthPage({ mode }: AuthPageProps) {
       return;
     }
 
+    setSubmitting(true);
     try {
       const response = await login({ email: normalizedEmail, password });
       setToken(response.data.token);
@@ -109,6 +114,8 @@ export function AuthPage({ mode }: AuthPageProps) {
     } catch (error) {
       const message = showApiError(error, "Could not log you in.");
       setFeedback(message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -292,7 +299,7 @@ export function AuthPage({ mode }: AuthPageProps) {
                   </p>
                 )}
 
-                <Button className="auth-submit" type="submit" size="lg">
+                <Button className="auth-submit" type="submit" size="lg" loading={submitting}>
                   {isRegister
                     ? role === "seller"
                       ? "Continue to seller setup"

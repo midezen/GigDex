@@ -569,7 +569,7 @@ function ProfilePage() {
                             ) : (
                               <Button
                                 size="sm"
-                                disabled={busyJobActionId === job._id}
+                                loading={busyJobActionId === job._id}
                                 onClick={async () => {
                                   setBusyJobActionId(job._id);
                                   try {
@@ -627,7 +627,7 @@ function ProfilePage() {
                                     <div className="job-proposal__actions">
                                       <Button
                                         size="sm"
-                                        disabled={isBusy}
+                                        loading={isBusy}
                                         onClick={async () => {
                                           setBusyJobActionId(proposal._id);
                                           try {
@@ -669,7 +669,7 @@ function ProfilePage() {
                                       <Button
                                         size="sm"
                                         variant="outline"
-                                        disabled={isBusy}
+                                        loading={isBusy}
                                         onClick={async () => {
                                           setBusyJobActionId(proposal._id);
                                           try {
@@ -784,7 +784,7 @@ function ProfilePage() {
                             ) : (
                               <Button
                                 size="sm"
-                                disabled={busyJobActionId === job._id}
+                                loading={busyJobActionId === job._id}
                                 onClick={async () => {
                                   setBusyJobActionId(job._id);
                                   try {

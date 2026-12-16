@@ -26,6 +26,7 @@ export function ServiceContactActions({
   const [mode, setMode] = useState<"message" | "hire" | null>(null);
   const [message, setMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState("");
 
   if (account?.id === providerId) return null;
@@ -45,6 +46,7 @@ export function ServiceContactActions({
       return;
     }
 
+    setSubmitting(true);
     try {
       await startServiceConversation(serviceId, {
         kind: mode ?? "message",
@@ -55,6 +57,8 @@ export function ServiceContactActions({
       toast.success(mode === "hire" ? "Hire request sent." : "Message sent.");
     } catch (error) {
       setFeedback(showApiError(error, "Could not start this conversation."));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -114,7 +118,7 @@ export function ServiceContactActions({
                   {feedback}
                 </p>
               )}
-              <Button type="submit" size="sm">
+              <Button type="submit" size="sm" loading={submitting}>
                 <Send aria-hidden="true" /> Send {mode === "hire" ? "hire request" : "message"}
               </Button>
             </form>

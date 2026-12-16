@@ -38,6 +38,7 @@ export function JobBoard() {
   const [feedback, setFeedback] = useState("");
   const [filterMode, setFilterMode] = useState<"all" | "mine">("all");
   const [busyProposalId, setBusyProposalId] = useState<string | null>(null);
+  const [creatingJob, setCreatingJob] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -129,6 +130,7 @@ export function JobBoard() {
       setFeedback("Add a clear title, enough detail, and a budget above ₦0.");
       return;
     }
+    setCreatingJob(true);
     try {
       const response = await createApiJob({
         title: title.trim(),
@@ -159,6 +161,8 @@ export function JobBoard() {
       setComposerOpen(false);
     } catch (error) {
       setFeedback(showApiError(error, "Could not post this job."));
+    } finally {
+      setCreatingJob(false);
     }
   };
 
@@ -263,7 +267,7 @@ export function JobBoard() {
               <Button type="button" variant="outline" onClick={() => setComposerOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit">
+              <Button type="submit" loading={creatingJob}>
                 Publish job <ArrowRight aria-hidden="true" />
               </Button>
             </div>
@@ -375,7 +379,7 @@ export function JobBoard() {
                                 <div className="job-proposal__actions">
                                   <Button
                                     size="sm"
-                                    disabled={isBusy}
+                                    loading={isBusy}
                                     onClick={async () => {
                                       setBusyProposalId(proposal._id);
                                       try {
@@ -411,17 +415,13 @@ export function JobBoard() {
                                       }
                                     }}
                                   >
-                                    {isBusy ? (
-                                      <Loader2 className="animate-spin" aria-hidden="true" />
-                                    ) : (
-                                      <MessageCircle aria-hidden="true" />
-                                    )}
+                                    {!isBusy && <MessageCircle aria-hidden="true" />}
                                     Hire & start chat
                                   </Button>
                                   <Button
                                     size="sm"
                                     variant="outline"
-                                    disabled={isBusy}
+                                    loading={isBusy}
                                     onClick={async () => {
                                       setBusyProposalId(proposal._id);
                                       try {
@@ -468,7 +468,7 @@ export function JobBoard() {
                                         <Button
                                           size="sm"
                                           variant="outline"
-                                          disabled={isBusy}
+                                          loading={isBusy}
                                           onClick={async () => {
                                             setBusyProposalId(proposal._id);
                                             try {
@@ -557,6 +557,7 @@ function JobProposalForm({
   const [amount, setAmount] = useState(String(budget));
   const [timeline, setTimeline] = useState("");
   const [pitch, setPitch] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState("");
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -565,17 +566,19 @@ function JobProposalForm({
       setFeedback("Add your rate, a realistic timeline, and a short introduction.");
       return;
     }
+    setSubmitting(true);
     try {
       await onSubmit({
         amount: Number(amount),
         timeline: timeline.trim(),
         pitch: pitch.trim(),
       });
+      setOpen(false);
     } catch (error) {
       setFeedback(showApiError(error, "Could not submit this proposal."));
-      return;
+    } finally {
+      setSubmitting(false);
     }
-    setOpen(false);
   };
 
   return open ? (
@@ -615,8 +618,8 @@ function JobProposalForm({
         <Button type="button" size="sm" variant="outline" onClick={() => setOpen(false)}>
           Cancel
         </Button>
-        <Button type="submit" size="sm">
-          <Send aria-hidden="true" /> Send proposal
+        <Button type="submit" size="sm" loading={submitting}>
+          {!submitting && <Send aria-hidden="true" />} Send proposal
         </Button>
       </div>
     </form>

@@ -479,23 +479,28 @@
   .listing-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
+    gap: 18px;
   }
   .product-card,
   .service-card {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
+    height: 100%;
     overflow: hidden;
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: 10px;
     transition:
-      box-shadow 150ms ease,
-      transform 150ms ease;
+      box-shadow 180ms ease,
+      border-color 180ms ease,
+      transform 180ms ease;
   }
   .product-card:hover,
   .service-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 12px 24px color-mix(in oklab, var(--brand) 8%, transparent);
+    transform: translateY(-3px);
+    border-color: color-mix(in oklab, var(--primary) 28%, var(--border));
+    box-shadow: 0 14px 28px color-mix(in oklab, var(--brand) 10%, transparent);
   }
   .product-card__media {
     position: relative;
@@ -566,7 +571,10 @@
   }
   .product-card__body,
   .service-card__body {
-    padding: 14px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 15px;
   }
   .product-card__title {
     display: block;
@@ -592,8 +600,8 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-top: 13px;
-    padding-top: 11px;
+    margin-top: auto;
+    padding-top: 12px;
     border-top: 1px solid var(--border);
   }
   .seller-line img,
@@ -623,20 +631,33 @@
     display: flex;
     align-items: center;
     gap: 11px;
-    padding: 14px 14px 0;
+    padding: 15px 15px 12px;
+    background: linear-gradient(180deg, #f7faf8 0%, #ffffff 100%);
+    border-bottom: 1px solid var(--border);
   }
   .service-card__category {
     color: var(--muted-foreground);
-    font-size: 10px;
+    font-size: 11px;
   }
   .service-card__body {
+    padding-top: 14px;
+    gap: 4px;
+  }
+  .service-card__body .service-contact {
+    margin-top: auto;
     padding-top: 12px;
   }
   .service-card__title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
     min-height: 42px;
     margin: 0;
-    font-size: 14px;
-    line-height: 1.45;
+    color: var(--foreground);
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1.4;
   }
   .service-card__rating {
     display: flex;
@@ -1379,15 +1400,15 @@
     }
     .listing-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
+      gap: 14px;
     }
     .product-card__body,
     .service-card__body {
-      padding: 11px;
+      padding: 13px;
     }
     .product-card__title,
     .service-card__title {
-      font-size: 12px;
+      font-size: 14px;
     }
     .product-card__price {
       font-size: 15px;
@@ -4153,6 +4174,19 @@
     }
     .ai-coming-card {
       padding: 26px 18px;
+    }
+  }
+  @media (max-width: 560px) {
+    .listing-grid {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .service-card__body .service-contact__buttons {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .service-card__body .service-contact__buttons button {
+      width: 100%;
     }
   }
   @media (max-width: 480px) {

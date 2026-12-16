@@ -134,6 +134,7 @@ function ConversationCard({
   const [reply, setReply] = useState("");
   const [feedback, setFeedback] = useState("");
   const [conversation, setConversation] = useState(contact);
+  const [replying, setReplying] = useState(false);
   const [paymentBusy, setPaymentBusy] = useState(false);
   const [completionBusy, setCompletionBusy] = useState(false);
   const other = conversation.participants?.find(
@@ -172,6 +173,7 @@ function ConversationCard({
       setFeedback("Write a short reply before sending.");
       return;
     }
+    setReplying(true);
     try {
       const response = await sendMessage(conversation._id, reply.trim());
       setConversation(response.data.conversation);
@@ -179,6 +181,8 @@ function ConversationCard({
       setFeedback("");
     } catch (error) {
       setFeedback(showApiError(error, "Could not send this reply."));
+    } finally {
+      setReplying(false);
     }
   };
 
@@ -215,7 +219,7 @@ function ConversationCard({
               type="button"
               size="sm"
               className="conversation-payment-button"
-              disabled={paymentBusy}
+              loading={paymentBusy}
               onClick={async () => {
                 setPaymentBusy(true);
                 try {
@@ -229,11 +233,7 @@ function ConversationCard({
                 }
               }}
             >
-              {paymentBusy ? (
-                <Loader2 className="animate-spin" aria-hidden="true" />
-              ) : (
-                <CreditCard aria-hidden="true" />
-              )}
+              {!paymentBusy && <CreditCard aria-hidden="true" />}
               Pay with Novac
             </Button>
           ) : (
@@ -257,7 +257,7 @@ function ConversationCard({
               type="button"
               size="sm"
               variant="outline"
-              disabled={completionBusy}
+              loading={completionBusy}
               onClick={async () => {
                 setCompletionBusy(true);
                 try {
@@ -336,7 +336,7 @@ function ConversationCard({
           onChange={(event) => setReply(event.target.value)}
           placeholder={`Reply to ${otherName}...`}
         />
-        <Button type="submit" size="icon" aria-label="Send reply">
+        <Button type="submit" size="icon" loading={replying} aria-label="Send reply">
           <Send aria-hidden="true" />
         </Button>
       </form>

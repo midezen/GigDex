@@ -21,6 +21,8 @@ export function PortfolioManager({ projects }: PortfolioManagerProps) {
   const [tools, setTools] = useState("");
   const [imageDataUrl, setImageDataUrl] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState("");
 
   const beginProject = (project?: PortfolioProject) => {
@@ -63,6 +65,7 @@ export function PortfolioManager({ projects }: PortfolioManagerProps) {
       return;
     }
 
+    setSaving(true);
     try {
       const projectData = {
         title: title.trim(),
@@ -90,6 +93,8 @@ export function PortfolioManager({ projects }: PortfolioManagerProps) {
       window.location.reload();
     } catch (error) {
       setFeedback(showApiError(error, "Could not save portfolio project."));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -175,7 +180,9 @@ export function PortfolioManager({ projects }: PortfolioManagerProps) {
             <Button type="button" variant="outline" onClick={closeEditor}>
               Cancel
             </Button>
-            <Button type="submit">{editing ? "Save changes" : "Add to portfolio"}</Button>
+            <Button type="submit" loading={saving}>
+              {editing ? "Save changes" : "Add to portfolio"}
+            </Button>
           </div>
         </form>
       ) : null}
@@ -202,14 +209,17 @@ export function PortfolioManager({ projects }: PortfolioManagerProps) {
                       type="button"
                       variant="ghost"
                       size="icon"
+                      loading={deletingId === project.id}
                       aria-label={`Delete ${project.title}`}
                       onClick={async () => {
+                        setDeletingId(project.id);
                         try {
                           await deletePortfolioProject(project.id);
                           toast.success("Portfolio project deleted.");
                           window.location.reload();
                         } catch (error) {
                           showApiError(error, "Could not delete project.");
+                          setDeletingId(null);
                         }
                       }}
                     >

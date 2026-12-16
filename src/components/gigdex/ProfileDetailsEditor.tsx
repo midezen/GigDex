@@ -8,7 +8,7 @@ import { toast } from "sonner";
 
 type ProfileDetailsEditorProps = {
   account: StudentAccount;
-  onSave: (details: Pick<StudentAccount, "fullName" | "department" | "avatarDataUrl">) => void;
+  onSave: (details: Pick<StudentAccount, "fullName" | "department" | "avatarDataUrl">) => Promise<void> | void;
   onCancel: () => void;
 };
 
@@ -17,6 +17,7 @@ export function ProfileDetailsEditor({ account, onSave, onCancel }: ProfileDetai
   const [department, setDepartment] = useState(account.department);
   const [avatarDataUrl, setAvatarDataUrl] = useState(account.avatarDataUrl ?? "");
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState("");
 
   const handleImage = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -37,22 +38,27 @@ export function ProfileDetailsEditor({ account, onSave, onCancel }: ProfileDetai
       setFeedback("Add your name and department before saving.");
       return;
     }
-    let nextAvatarUrl = avatarDataUrl;
-    if (avatarFile) {
-      try {
-        const response = await uploadAvatar(avatarFile);
-        nextAvatarUrl = response.data.avatar.url;
-        toast.success("Avatar uploaded.");
-      } catch (error) {
-        setFeedback(error instanceof Error ? error.message : "Could not upload avatar.");
-        return;
+    setSaving(true);
+    try {
+      let nextAvatarUrl = avatarDataUrl;
+      if (avatarFile) {
+        try {
+          const response = await uploadAvatar(avatarFile);
+          nextAvatarUrl = response.data.avatar.url;
+          toast.success("Avatar uploaded.");
+        } catch (error) {
+          setFeedback(error instanceof Error ? error.message : "Could not upload avatar.");
+          return;
+        }
       }
+      await onSave({
+        fullName: fullName.trim(),
+        department: department.trim(),
+        ...(nextAvatarUrl ? { avatarDataUrl: nextAvatarUrl } : {}),
+      });
+    } finally {
+      setSaving(false);
     }
-    onSave({
-      fullName: fullName.trim(),
-      department: department.trim(),
-      ...(nextAvatarUrl ? { avatarDataUrl: nextAvatarUrl } : {}),
-    });
   };
 
   return (
@@ -113,7 +119,7 @@ export function ProfileDetailsEditor({ account, onSave, onCancel }: ProfileDetai
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit">
+        <Button type="submit" loading={saving}>
           <Save aria-hidden="true" /> Save profile
         </Button>
       </div>

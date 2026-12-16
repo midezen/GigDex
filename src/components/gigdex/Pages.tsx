@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ProductCard, ServiceCard } from "@/components/gigdex/Cards";
 import { SiteShell } from "@/components/gigdex/Shell";
 import { formatNaira, media } from "@/lib/gigdex-data";
+import { useAppSelector } from "@/lib/store";
 import { listProducts, getProduct } from "@/data/apiCalls/products";
 import { listServices, getService } from "@/data/apiCalls/services";
 import type { Product, Service } from "@/lib/gigdex-data";
@@ -292,6 +293,7 @@ export function HomePage() {
 }
 
 export function BrowsePage({ kind }: { kind: "product" | "service" }) {
+  const account = useAppSelector((state) => state.auth.account);
   const [query, setQuery] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
   const [services, setServices] = useState<Service[]>([]);
@@ -307,10 +309,17 @@ export function BrowsePage({ kind }: { kind: "product" | "service" }) {
     void request
       .then((response) => {
         if (kind === "product") setProducts(response.data.products.map(normalizeProduct));
-        else setServices(response.data.services.map(normalizeService));
+        else {
+          const allServices = response.data.services.map(normalizeService);
+          setServices(
+            account?.id
+              ? allServices.filter((item: Service) => item.providerId !== account.id)
+              : allServices,
+          );
+        }
       })
       .finally(() => setLoading(false));
-  }, [kind, query]);
+  }, [kind, query, account?.id]);
   const title = kind === "product" ? "The student marketplace" : "Services by Great Ife students";
   const subtitle =
     kind === "product"

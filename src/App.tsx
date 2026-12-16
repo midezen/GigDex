@@ -45,7 +45,7 @@ function AppContent() {
 
   return (
     <BrowserRouter>
-      <Toaster richColors position="top-right" />
+      <Toaster richColors position="top-right" duration={2500} />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/ai-assistant" element={<AIAssistant />} />
