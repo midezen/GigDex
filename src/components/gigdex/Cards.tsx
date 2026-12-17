@@ -62,7 +62,7 @@ export function ServiceCard({ service }: { service: Service }) {
       <div className="service-card__media">
         <Link to={`/profile/${service.providerId}`} className="service-card__provider">
           <UserAvatar src={service.avatar} name={service.provider} className="provider-avatar" />
-          <span>
+          <span className="flex flex-col">
             <span className="seller-line__name">
               <strong>{service.provider}</strong>
               {service.verified && (
